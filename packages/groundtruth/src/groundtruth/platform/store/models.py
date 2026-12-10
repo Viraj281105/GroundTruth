@@ -501,3 +501,164 @@ class AuditEventRow(Base):
     ip: Mapped[str | None] = mapped_column(sa.String(64))
     user_agent: Mapped[str | None] = mapped_column(sa.String(300))
     details: Mapped[dict[str, Any]] = mapped_column(JsonDocument)
+
+
+class AuditRecordRow(Base):
+    """Cryptographic audit record for a scientific assessment.
+
+    Append-only and tamper-evident: binds input geometry, parameters, commit SHA,
+    intermediate hashes, and final findings into a Merkle root hash.
+    """
+
+    __tablename__ = "audit_records"
+    __table_args__ = (
+        sa.Index("ix_audit_records_project_id", "project_id"),
+        sa.Index("ix_audit_records_timestamp", "timestamp"),
+        sa.Index("ix_audit_records_merkle_root_hash", "merkle_root_hash"),
+        sa.Index("uq_audit_records_project_sequence", "project_id", "sequence", unique=True),
+    )
+
+    record_id: Mapped[str] = mapped_column(sa.String(64), primary_key=True)
+    project_id: Mapped[str] = mapped_column(sa.String(100), nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    git_commit_sha: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    contract_version: Mapped[str] = mapped_column(sa.String(32), nullable=False)
+    engine_version: Mapped[str] = mapped_column(sa.String(32), nullable=False)
+    methodology_version: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    boundary_geometry_hash: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    input_files_hashes: Mapped[dict[str, str]] = mapped_column(JsonDocument, nullable=False)
+    dataset_versions_hashes: Mapped[dict[str, str]] = mapped_column(JsonDocument, nullable=False)
+    analytical_parameters: Mapped[dict[str, Any]] = mapped_column(JsonDocument, nullable=False)
+    intermediate_hashes: Mapped[dict[str, str]] = mapped_column(JsonDocument, nullable=False)
+    final_findings: Mapped[dict[str, Any]] = mapped_column(JsonDocument, nullable=False)
+    report_version: Mapped[str] = mapped_column(sa.String(32), nullable=False)
+    merkle_root_hash: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    deterministic_reproducible: Mapped[bool] = mapped_column(
+        sa.Boolean, default=False, nullable=False
+    )
+    # Hash-chain columns (revision 0009). NULL ``hash_scheme`` marks a legacy row written
+    # before the chain existed; such rows are reported as unverifiable, never as verified.
+    sequence: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    prev_root_hash: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
+    record_kind: Mapped[str] = mapped_column(
+        sa.String(32), default="assessment", server_default="assessment", nullable=False
+    )
+    hash_scheme: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+
+
+DOCUMENT_STATUSES: tuple[str, ...] = (
+    "uploaded",
+    "text_extracted",
+    "extraction_unsupported",
+    "extraction_failed",
+)
+
+
+INGESTION_STATUSES: tuple[str, ...] = (
+    "queued",
+    "running",
+    "succeeded",
+    "partial",
+    "failed",
+    "cancelled",
+)
+
+
+class ProjectClaimRow(Base):
+    """A claim a person chose to add to a project's verification (revision 0012).
+
+    A row exists only because a user explicitly promoted an extracted statement (or typed a claim);
+    nothing is ever promoted automatically. ``original_*`` preserve exactly what the extractor read
+    and are never changed; the unprefixed fields are what the user confirms or corrects, and what
+    is matched against evidence. ``withdrawn_at`` is a soft delete: the row and its history stay.
+    """
+
+    __tablename__ = "project_claims"
+    __table_args__ = (sa.Index("ix_project_claims_project_id", "project_id"),)
+
+    id: Mapped[str] = mapped_column(sa.String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(sa.ForeignKey("projects.id", ondelete="CASCADE"))
+    source_document_id: Mapped[str | None] = mapped_column(
+        sa.ForeignKey("project_documents.id", ondelete="SET NULL")
+    )
+    source_document_name: Mapped[str | None] = mapped_column(sa.String(255))
+    source_document_sha256: Mapped[str | None] = mapped_column(sa.String(64))
+    source_start: Mapped[int | None] = mapped_column(sa.Integer)
+    source_end: Mapped[int | None] = mapped_column(sa.Integer)
+    original_text: Mapped[str] = mapped_column(sa.Text)
+    original_kind: Mapped[str | None] = mapped_column(sa.String(48))
+    original_value: Mapped[float | None] = mapped_column(sa.Float)
+    original_unit: Mapped[str | None] = mapped_column(sa.String(40))
+    original_period: Mapped[str | None] = mapped_column(sa.String(60))
+    statement_text: Mapped[str] = mapped_column(sa.String(1000))
+    kind: Mapped[str] = mapped_column(sa.String(48))
+    claimed_value: Mapped[float | None] = mapped_column(sa.Float)
+    claimed_unit: Mapped[str | None] = mapped_column(sa.String(40))
+    claimed_period: Mapped[str | None] = mapped_column(sa.String(60))
+    created_by: Mapped[str | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True))
+    updated_by: Mapped[str | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+
+
+class ObservationIngestionRow(Base):
+    """A request to ingest satellite observations for one project's boundary (revision 0011).
+
+    ``queued`` -> ``running`` -> ``succeeded`` | ``partial`` | ``failed``. ``partial`` means some
+    requested years have no usable value (cloud cover, missing tiles, coverage below the
+    threshold); it is never reported as complete. ``result`` holds only what the pipeline
+    measured: per-year scenes, tiles, coverage and the fingerprints of the stored bundles.
+    """
+
+    __tablename__ = "observation_ingestions"
+    __table_args__ = (
+        sa.CheckConstraint(_in_list("status", INGESTION_STATUSES), name="status_valid"),
+        sa.Index("ix_observation_ingestions_project_created", "project_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(sa.String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(sa.ForeignKey("projects.id", ondelete="CASCADE"))
+    requested_by: Mapped[str | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(sa.String(16))
+    params: Mapped[dict[str, Any]] = mapped_column(JsonDocument)
+    status_detail: Mapped[str | None] = mapped_column(sa.String(1000))
+    error_code: Mapped[str | None] = mapped_column(sa.String(48))
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    worker_id: Mapped[str | None] = mapped_column(sa.String(100))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JsonDocument, nullable=True)
+    ledger_record_id: Mapped[str | None] = mapped_column(sa.String(64))
+
+
+class ProjectDocumentRow(Base):
+    """A document an organization uploaded to one of its projects (revision 0010).
+
+    ``status`` is honest about processing: ``uploaded`` means stored and hashed, nothing more.
+    Nothing here is ever "verified"; the claim count is a count of text candidates only.
+    """
+
+    __tablename__ = "project_documents"
+    __table_args__ = (
+        sa.CheckConstraint(_in_list("status", DOCUMENT_STATUSES), name="status_valid"),
+        sa.Index("ix_project_documents_project_id", "project_id"),
+    )
+
+    id: Mapped[str] = mapped_column(sa.String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(sa.ForeignKey("projects.id", ondelete="CASCADE"))
+    original_filename: Mapped[str] = mapped_column(sa.String(255))
+    """Sanitised display name; never used as a filesystem path."""
+    content_type: Mapped[str] = mapped_column(sa.String(100))
+    size_bytes: Mapped[int] = mapped_column(sa.Integer)
+    sha256: Mapped[str] = mapped_column(sa.String(64))
+    storage_key: Mapped[str] = mapped_column(sa.String(300))
+    uploaded_by: Mapped[str | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
+    uploaded_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(sa.String(32))
+    status_detail: Mapped[str | None] = mapped_column(sa.String(500))
+    extracted_text_chars: Mapped[int | None] = mapped_column(sa.Integer)
+    extracted_claims_count: Mapped[int | None] = mapped_column(sa.Integer)
+    deleted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    """Soft delete: the row and its audit trail stay; the stored bytes are removed."""

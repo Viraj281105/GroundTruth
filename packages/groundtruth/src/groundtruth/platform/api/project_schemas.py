@@ -226,6 +226,41 @@ class IndicatorInventory(BaseModel):
     """Whether the records are real observations or simulated."""
 
 
+class DocumentSummary(BaseModel):
+    """One uploaded project document. ``status`` says how far processing went, never more."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+    id: str
+    """The document's id."""
+    filename: str
+    """The file's original name."""
+    content_type: str
+    """Its media type, e.g. `application/pdf`."""
+    size_bytes: int
+    """Its size in bytes."""
+    sha256: str | None = Field(default=None, json_schema_extra=min_level("contribute"))
+    """SHA-256 of the file as uploaded. Absent below the `contribute` level."""
+    uploaded_at: datetime
+    """When it was uploaded."""
+    status: Literal["uploaded", "text_extracted", "extraction_unsupported", "extraction_failed"]
+    """`uploaded` (stored only), `text_extracted`, `extraction_unsupported` (no text can be read
+    from this file type) or `extraction_failed`."""
+    status_detail: str | None = None
+    """Why extraction failed or is unsupported."""
+    extracted_claims_count: int | None = None
+    """Claim candidates found in the text; null when no text was read."""
+
+
+class ObservationIngestionStatus(BaseModel):
+    """Whether any path exists to ingest satellite observations for this project."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+    available: bool
+    """True when this viewer can request satellite observations for the project."""
+    message: str
+    """What is stored, and what the viewer can do next, in plain language."""
+
+
 class EvidenceInventoryView(ProjectDataResponse):
     """What evidence exists for the project. Everyone sees counts, kinds, states and sources;
     checksums, scene ids and the item list need ``EVIDENCE_FULL``."""
@@ -252,6 +287,22 @@ class EvidenceInventoryView(ProjectDataResponse):
         default=None, json_schema_extra=min_level("contribute")
     )
     """Every stored annual record. Absent below the `contribute` level."""
+    documents_count: int = 0
+    """How many documents are attached to the project."""
+    documents_by_status: dict[str, int] = Field(default_factory=dict)
+    """Document counts by review status."""
+    documents: list[DocumentSummary] | None = Field(
+        default=None, json_schema_extra=min_level("contribute")
+    )
+    """Every attached document. Absent below the `contribute` level."""
+    missing_evidence: list[str] = Field(
+        default_factory=list, description="What is still missing, in plain language."
+    )
+    next_steps: list[str] = Field(
+        default_factory=list, description="What the user can do next; only real capabilities."
+    )
+    observation_ingestion: ObservationIngestionStatus | None = None
+    """State of user-supplied observation ingestion, when any has been attempted."""
 
 
 # --- verification ----------------------------------------------------------------------------

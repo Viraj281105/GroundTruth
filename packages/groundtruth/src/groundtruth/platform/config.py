@@ -53,6 +53,30 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default=REPO_ROOT / "data")
     cases_dir: Path = Field(default=REPO_ROOT / "cases")
     artifacts_dir: Path = Field(default=REPO_ROOT / "artifacts")
+    project_documents_dir: Path = Field(
+        default=REPO_ROOT / "data" / "project_documents",
+        description="Local blob-store root for uploaded project documents (env "
+        "PROJECT_DOCUMENTS_DIR). S3 is used instead when STORAGE_BACKEND=s3.",
+    )
+    project_document_max_bytes: int = Field(
+        default=10 * 1024 * 1024,
+        ge=1,
+        description="Largest accepted project document upload (env PROJECT_DOCUMENT_MAX_BYTES).",
+    )
+
+    observation_ingestion_enabled: bool = Field(
+        default=True,
+        description="Accept observation-ingestion requests for user projects (env "
+        "OBSERVATION_INGESTION_ENABLED). Requests are executed by the worker process.",
+    )
+    ingestion_poll_seconds: float = Field(
+        default=10.0, gt=0, description="How often the worker looks for queued ingestions."
+    )
+    ingestion_stale_minutes: int = Field(
+        default=45,
+        ge=1,
+        description="A running ingestion with no heartbeat for this long is marked failed.",
+    )
 
     # --- earth observation providers --------------------------------------
     google_cloud_project: str | None = None
@@ -86,9 +110,14 @@ class Settings(BaseSettings):
     genai_provider: Literal["none", "nugen", "openai", "anthropic", "gemini"] = "none"
     genai_model: str = "unset"
     genai_base_url: str | None = None
-    gemini_api_key: str | None = None
+    gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.5-flash"
+    trust_proxy_headers: bool = False
     nugen_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = Field(
+        default=None, description="Groq inference key (env GROQ_API_KEY); unset means unavailable."
+    )
+    groq_model: str = "llama-3.3-70b-versatile"
     openai_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     genai_max_output_tokens: int = 1200
@@ -133,6 +162,15 @@ class Settings(BaseSettings):
     )
     auth_session_days: int = Field(default=7, ge=1, le=90)
 
+    # --- rate limiting ----------------------------------------------------
+    rate_limit_enabled: bool = Field(
+        default=True, description="Enable API rate limiting for expensive and auth endpoints."
+    )
+    auth_rate_limit: int = Field(default=10, description="Max auth requests per window.")
+    intelligence_rate_limit: int = Field(
+        default=10, description="Max intelligence queries per window."
+    )
+    rate_limit_window_seconds: int = Field(default=60, description="Rate limit window in seconds.")
     # --- production hardening (#51) and monitoring (#50) --------------------
     analysis_rate_limit: int = Field(
         default=20,
@@ -240,19 +278,23 @@ class Settings(BaseSettings):
         val = keys.get(self.genai_provider)
         if val is None:
             return False
+        if isinstance(val, SecretStr):
+            return bool(val.get_secret_value().strip())
         if isinstance(val, str):
             return bool(val.strip())
         return True
 
     @property
     def real_eo_ingestion_implemented(self) -> bool:
-        """Honest capability flag: live satellite ingestion is disabled in the default runtime."""
-        return False
+        """Derived from the evidence registry: True only with a validated automated source."""
+        from groundtruth.platform.datasets.evidence_registry import get_global_evidence_registry
+
+        return get_global_evidence_registry().earth_observation_implemented()
 
     @property
     def deployment_tenancy_mode(self) -> str:
-        """Honest tenancy mode: RBAC roles ('user', 'dev', 'admin') in single-tenant workspace."""
-        return "single-tenant"
+        """Multi-tenant organization workspace isolation with RBAC and project grants."""
+        return "multi-tenant"
 
     def validate_security_posture(self) -> list[str]:
         """Return a list of security and operational warnings for the current configuration."""

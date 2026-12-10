@@ -1,0 +1,62 @@
+# Final, self-contained stack: everything on one command (or double-click GroundTruth.cmd).
+#
+#   docker compose -p gtfinal -f docker-compose.yml -f docker-compose.final.yml up -d --build
+#
+# Web -> http://localhost:3000     API -> http://localhost:8000/docs
+#
+# Differences from the base stack:
+#   * its own project name, image tags, volumes and network, so the `groundtruth` and `gtdemo`
+#     stacks (and their databases) are never touched;
+#   * demo organisations are seeded, with credentials written once to
+#     ./.demo-secrets/final/demo-passwords.tsv (git-ignored), never to the log;
+#   * the repository's verified evidence caches (data/processed: Kariba Sentinel-2 scenes, CHIRPS and
+#     NASA POWER climate) are copied once into the shared `processed_data` volume by `evidence`,
+#     so the Kariba reference project shows its evidence while user projects can still ingest
+#     into the same writable folder. Existing files in the volume are never overwritten.
+#     The quarantined fabricated folder is not copied.
+services:
+  evidence:
+    image: groundtruth-backend:final
+    pull_policy: never
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /app/data/processed &&
+        cp -rn /seed/stac_cache /seed/climate_cache /app/data/processed/ &&
+        cp -n /seed/*.json /seed/README.md /app/data/processed/ &&
+        echo "evidence caches in place"
+    healthcheck:
+      disable: true
+    volumes:
+      - processed_data:/app/data/processed
+      - type: bind
+        source: ./data/processed
+        target: /seed
+        read_only: true
+    restart: "no"
+
+  api:
+    image: groundtruth-backend:final
+    depends_on:
+      evidence: { condition: service_completed_successfully }
+
+  migrate:
+    image: groundtruth-backend:final
+    environment:
+      SEED_DEMO: "true"
+      SEED_DEMO_PASSWORDS_FILE: /seedout/demo-passwords.tsv
+    volumes:
+      - ./.demo-secrets/final:/seedout
+
+  worker:
+    image: groundtruth-backend:final
+    depends_on:
+      evidence: { condition: service_completed_successfully }
+
+  web:
+    image: groundtruth-web:final
+
+networks:
+  default:
+    name: gtfinal

@@ -119,6 +119,10 @@ class AuditEventView(BaseModel):
     """When it happened (UTC)."""
     actor_user_id: str | None = None
     """Who did it, when signed in."""
+    actor_email: str | None = Field(
+        default=None,
+        description="Email of the actor when they are a member of this organization; null otherwise.",
+    )
     action: str
     """What was done, e.g. `run.start`, `case.create`, `auth.login`."""
     resource_type: str

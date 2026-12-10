@@ -18,6 +18,7 @@ import argparse
 import contextlib
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -250,6 +251,18 @@ def _cmd_submit(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_process_ingestions(args: argparse.Namespace) -> int:
+    """Run queued observation-ingestion requests now (operator-supervised), then exit."""
+    from groundtruth.platform.projects.ingestion import process_pending
+
+    sessions = _job_sessions()
+    if sessions is None:
+        return 2
+    done = process_pending(sessions, f"cli-{os.getpid()}", limit=args.limit)
+    print(f"process-ingestions: ran {done} queued request(s)")
+    return 0
+
+
 def _cmd_seed(args: argparse.Namespace) -> int:
     from groundtruth.platform.projects.seed import seed
 
@@ -403,11 +416,7 @@ def _cmd_doctor(_: argparse.Namespace) -> int:
     capabilities = describe_engine()
     real_cases = real_observation_cases()
     fixture_cases = [cid for cid in SYNTHETIC_FIXTURE_CASES if synthetic_fixture_available(cid)]
-    genai_configured = (
-        bool(settings.gemini_api_key)
-        if settings.genai_provider == "gemini"
-        else settings.genai_configured
-    )
+    genai_configured = settings.genai_configured
     genai_narration_implemented = (
         "yes"
         if settings.genai_provider in ("anthropic", "gemini")
@@ -422,7 +431,7 @@ def _cmd_doctor(_: argparse.Namespace) -> int:
         ("earth observation credentials present", str(settings.earth_observation_configured)),
         (
             "earth observation ingestion implemented",
-            "no - STAC scaffolding exists but has never been executed end to end",
+            "no",
         ),
         (
             "real observation data available",
@@ -541,6 +550,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     seed_cmd.set_defaults(func=_cmd_seed)
 
+    proc = subparsers.add_parser(
+        "process-ingestions",
+        help="Run queued satellite-observation requests for user projects now, then exit.",
+    )
+    proc.add_argument("--limit", type=int, default=None, help="Run at most this many requests.")
+    proc.set_defaults(func=_cmd_process_ingestions)
+
     doctor = subparsers.add_parser("doctor", help="Report what is configured and implemented.")
     doctor.set_defaults(func=_cmd_doctor)
 
@@ -563,7 +579,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=["ndvi", "evi", "ndmi", "nbr"],
         help="Spectral indices to compute and cache.",
     )
-    ingest.add_argument("--platform", default="sentinel-2", choices=["sentinel-2", "landsat"])
+    ingest.add_argument(
+        "--platform",
+        default="sentinel-2",
+        choices=[
+            "sentinel-2",
+            "landsat",
+            "sentinel-1",
+            "sentinel-2-l2a",
+            "landsat-c2-l2",
+            "sentinel-1-rtc",
+        ],
+    )
     ingest.add_argument("--max-cloud-cover", type=float, default=25.0)
     ingest.add_argument("--start-mmdd", default="06-01")
     ingest.add_argument("--end-mmdd", default="06-30")

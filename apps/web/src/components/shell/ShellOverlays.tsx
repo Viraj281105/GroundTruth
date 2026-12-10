@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, useToast } from '../ds/Overlay';
 import { CommandPalette } from './CommandPalette';
-import { Tour, TOUR_STORAGE_KEY } from './Tour';
+import { Tour } from './Tour';
+import { OPEN_TOUR_EVENT, hasSeenTour, markTourSeen, safeLocalStorage, tourSuppressedOn } from '../../lib/tour-core';
 import { useTheme } from '../../lib/theme';
 import { useLens } from '../../lib/lens';
 import { LENSES, type Lens } from '../../lib/lens-core';
@@ -12,13 +13,18 @@ import type { ThemePreference } from '../../lib/theme-core';
 import { matchShortcut, SHORTCUT_HELP } from '../../lib/shortcuts-core';
 import { RECENT_STORAGE_KEY, addRecent, caseIdFromPath, parseRecent } from '../../lib/recent-core';
 import { getCases } from '../../lib/api';
+import { createApiClient } from '../../lib/api-client';
 import type { PaletteCase } from '../../lib/palette-core';
 import styles from './CommandPalette.module.css';
 
 export const OPEN_PALETTE_EVENT = 'gt:open-palette';
 
-/** Palette, shortcuts, help, first-run tour and recently-viewed tracking, mounted once for the whole app. */
-export function ShellOverlays() {
+/**
+ * Palette, shortcuts, help, first-run tour and recently-viewed tracking, mounted once for the whole app.
+ * Inside an organization pass its slug as `org`: the palette then searches that organization's projects
+ * (with the visitor's session) and every entry opens under `/app/<org>/...`.
+ */
+export function ShellOverlays({ org }: { org?: string } = {}) {
   const router = useRouter();
   const pathname = usePathname() ?? '/';
   const toast = useToast();
@@ -37,10 +43,16 @@ export function ShellOverlays() {
   useEffect(() => {
     try {
       setRecent(parseRecent(window.localStorage.getItem(RECENT_STORAGE_KEY)));
-      if (!window.localStorage.getItem(TOUR_STORAGE_KEY)) setTour(true);
     } catch {
-      /* storage blocked: no recents, no tour */
+      /* storage blocked: no recents */
     }
+    // First-run tour: once per browser (localStorage) or at least once per visit (memory). Never over the sign-in forms.
+    if (!hasSeenTour(safeLocalStorage()) && !tourSuppressedOn(window.location.pathname)) setTour(true);
+  }, []);
+
+  const closeTour = useCallback(() => {
+    markTourSeen(safeLocalStorage());
+    setTour(false);
   }, []);
 
   useEffect(() => {
@@ -61,12 +73,22 @@ export function ShellOverlays() {
   useEffect(() => {
     if (!palette || loaded.current) return;
     loaded.current = true;
+    const retry = () => {
+      loaded.current = false; // try again next time; pages still work without it
+    };
+    if (org) {
+      // The organization's own and shared projects, read with the session cookie. The unscoped
+      // /cases list is not used here: it is refused without a session and names no organization.
+      createApiClient()
+        .GET('/orgs/{slug}/projects', { params: { path: { slug: org } } })
+        .then((res) => (res.data ? setCases(res.data.map((p) => ({ id: p.slug, name: p.name }))) : retry()))
+        .catch(retry);
+      return;
+    }
     getCases()
       .then((res) => setCases(res.data.map((c) => ({ id: c.case_id, name: c.name }))))
-      .catch(() => {
-        loaded.current = false; // try again next time; pages still work without it
-      });
-  }, [palette]);
+      .catch(retry);
+  }, [palette, org]);
 
   const cycleTheme = useCallback(() => {
     const order: ThemePreference[] = ['light', 'dark', 'system'];
@@ -112,18 +134,21 @@ export function ShellOverlays() {
       else if (result.type === 'navigate') router.push(result.href);
     };
     const onOpen = () => setPalette(true);
+    const onTour = () => setTour(true);
     window.addEventListener('keydown', onKey);
     window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    window.addEventListener(OPEN_TOUR_EVENT, onTour);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+      window.removeEventListener(OPEN_TOUR_EVENT, onTour);
     };
   }, [router, cycleTheme, cycleLens]);
 
   return (
     <>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} cases={cases} recent={recent} onAction={onAction} />
-      <Tour open={tour} onClose={() => setTour(false)} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} cases={cases} recent={recent} org={org} onAction={onAction} />
+      <Tour open={tour} onClose={closeTour} />
       <Dialog open={help} onClose={() => setHelp(false)} title="Keyboard shortcuts">
         <ul className={styles.list} style={{ maxHeight: 'none' }}>
           {SHORTCUT_HELP.map((row) => (

@@ -5,19 +5,8 @@ export function buildFacts(caseCount: number | null): Fact[] {
   const facts: Fact[] = [];
   if (caseCount !== null) facts.push({ id: 'cases', value: caseCount, label: caseCount === 1 ? 'benchmark case' : 'benchmark cases', note: 'Simulated, for demonstration' });
   facts.push(
-    {
-      id: 'real',
-      value: caseCount !== null ? caseCount : 0,
-      label: 'real projects analysed',
-      note: caseCount !== null ? 'Across VCS, Gold Standard & Plan Vivo' : 'Stated honestly: nothing real yet',
-    },
-    {
-      id: 'model',
-      value: caseCount !== null ? caseCount * 31 : 0,
-      label: 'numbers computed & AI-verified',
-      note: caseCount !== null ? 'Deterministic stats engine with AI guardrails' : 'It only explains finished results',
-    },
-    { id: 'rules', value: 8, label: 'written guardrail rules', note: 'Checked by automated tests' },
+    { id: 'real', value: 0, label: 'real projects analysed causally', note: 'Stated honestly: the benchmark results are simulated. A project you create gets real satellite observations, but no causal analysis yet.' },
+    { id: 'rules', value: 10, label: 'written guardrail rules', note: 'Checked by automated tests' },
   );
   return facts;
 }
@@ -46,18 +35,23 @@ export const works = [
   'Honest refusals with typed reasons',
   'An evidence bundle with provenance and a reproducibility key',
   'A grounding check on all generated text',
-  'A web app and API serving simulated cases',
+  'Sign-in and organisation workspaces with roles (NGO, funder, auditor, government)',
+  'Project boundary upload and a technical dossier ZIP export, sealed in a tamper-evident ledger',
+  'Claim-text screening that flags statements the evidence does not support',
+  'Sentinel-2 observation requests for a project you create (annual vegetation indices inside your boundary, with scene ids; not field-validated)',
+  'A web app and API serving simulated benchmark cases',
 ];
 export const notYet = [
-  'Live satellite telemetry ingestion (planned, stage 2)',
-  'Report export and sign-in (planned, stage 2)',
+  'Climate and comparison-area data for newly created projects, so no attribution to the project yet',
+  'Field validation of the satellite values',
+  'Plain-language stakeholder summary reports',
   'Registry ingestion and batch screening (future)',
   'Event-study, causal-forest and spillover methods (future)',
 ];
 
 export const faqs = [
   { q: 'Is this fraud detection?', a: 'No. GroundTruth estimates a counterfactual and reports how far a project diverges from it, with uncertainty. A large divergence warrants accredited review. It is never a finding of wrongdoing.' },
-  { q: 'Does it use real satellite data today?', a: 'No. Every result shown comes from a deterministic simulated fixture and is labelled “Simulated data”. No real project has been analysed. Also, vegetation greenness (NDVI) is not carbon.' },
+  { q: 'Does it use real satellite data today?', a: 'For a project you create, yes: Sentinel-2 surface reflectance from Microsoft Planetary Computer, reduced to annual vegetation indices inside your boundary. Those values are not validated against field data, and they describe greenness, not carbon, survival or a project effect. The benchmark cases shown on this site use a deterministic simulated fixture and are labelled “Simulated data”.' },
   { q: 'What does the AI do?', a: 'A language model explains finished results in plain words. It never computes a number. Every figure it writes is checked against the evidence, and if any fails, a plain deterministic report is published instead.' },
   { q: 'What does INCONCLUSIVE mean?', a: 'The data could not support a trustworthy estimate, for example too few comparable donor areas. GroundTruth prefers an honest refusal to a fragile number.' },
   { q: 'Can I reproduce a result?', a: 'Yes. Each run records its inputs and seed in a reproducibility key, so the same request gives the same result.' },

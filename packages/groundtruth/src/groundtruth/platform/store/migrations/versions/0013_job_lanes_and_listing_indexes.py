@@ -10,12 +10,12 @@
   ``lease_expires_at < now``. Without this index each claim, by every worker, scanned every
   job ever run.
 
-**Numbering.** Viraj's open PR #87 also adds a revision ``0008`` on top of ``0007``. If it
-merges first, renumber this one to ``0009`` with ``down_revision = "0008"`` before opening the
-pull request; the migration tooling refuses two heads.
+**Numbering.** Written as ``0008`` on top of ``0007``; renumbered ``0013`` on top of ``0012``
+when merged with the branch that had already added ``0008`` to ``0012`` (audit records through
+project claims), so the chain has one head and databases already at ``0012`` simply upgrade.
 
-Revision ID: 0008
-Revises: 0007
+Revision ID: 0013
+Revises: 0012
 Create Date: 2026-11-10
 """
 
@@ -24,8 +24,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0008"
-down_revision = "0007"
+revision = "0013"
+down_revision = "0012"
 branch_labels = None
 depends_on = None
 

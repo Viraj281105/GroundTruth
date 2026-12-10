@@ -36,9 +36,13 @@ from groundtruth.platform.api.errors import ApiErrorBody, case_validation_error
 from groundtruth.platform.api.events import router as events_router
 from groundtruth.platform.api.exports import router as exports_router
 from groundtruth.platform.api.jobs import router as jobs_router
+from groundtruth.platform.api.ledger import router as ledger_router
 from groundtruth.platform.api.openapi_schema import install_openapi
 from groundtruth.platform.api.orgs import router as orgs_router
 from groundtruth.platform.api.portfolio import router as portfolio_router
+from groundtruth.platform.api.project_claims import router as project_claims_router
+from groundtruth.platform.api.project_documents import router as project_documents_router
+from groundtruth.platform.api.project_observations import router as project_observations_router
 from groundtruth.platform.api.projects import router as projects_router
 from groundtruth.platform.api.rate_limits import spend_submission
 from groundtruth.platform.api.runs import router as runs_router
@@ -55,6 +59,7 @@ from groundtruth.platform.api.schemas import (
 from groundtruth.platform.api.scope import accessible_projects, audit, case_dependency
 from groundtruth.platform.api.security_headers import SecurityHeadersMiddleware
 from groundtruth.platform.api.tiles import router as tiles_router
+from groundtruth.platform.api.v2 import router as v2_router
 from groundtruth.platform.audit.service import record_event
 from groundtruth.platform.auth.authz import Action, Capability, Context, ProjectAccess
 from groundtruth.platform.auth.csrf import CsrfOriginMiddleware
@@ -67,6 +72,7 @@ from groundtruth.platform.cases.registry import (
 )
 from groundtruth.platform.config import get_settings
 from groundtruth.platform.datasets.access import earth_engine_access, synthetic_access
+from groundtruth.platform.datasets.evidence_registry import get_global_evidence_registry
 from groundtruth.platform.datasets.synthetic import simulation_pin
 from groundtruth.platform.metrics import outcome_of_engine_status, record_outcome, stage_timer
 from groundtruth.platform.reports.narrative import generate_report
@@ -126,6 +132,18 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
+    # Without this a browser hides these from page scripts, so a downloaded report's ledger
+    # seal could not be read by the web app.
+    expose_headers=[
+        "Content-Disposition",
+        "X-GroundTruth-Data-Mode",
+        "X-GroundTruth-Ledger",
+        "X-GroundTruth-Ledger-Record",
+        "X-GroundTruth-Ledger-Sequence",
+        "X-GroundTruth-Ledger-Root",
+        "X-GroundTruth-Report-SHA256",
+        "X-GroundTruth-SHA256",
+    ],
 )
 # Outermost, so every response carries the security headers: errors, 500s and CORS
 # preflights included (#51).
@@ -142,6 +160,11 @@ app.include_router(auth_router)
 app.include_router(orgs_router)
 app.include_router(portfolio_router)
 app.include_router(projects_router)
+app.include_router(project_documents_router)
+app.include_router(project_claims_router)
+app.include_router(ledger_router)
+app.include_router(project_observations_router)
+app.include_router(v2_router)
 app.include_router(exports_router, include_in_schema=False)
 
 # The frontend's TypeScript types are generated from this schema (issue #17); the served
@@ -191,12 +214,17 @@ def _summary(case_id: str) -> CaseSummary:
 def health() -> HealthResponse:
     """Liveness and honest capability reporting."""
     capabilities = describe_engine()
+    registry = get_global_evidence_registry()
+    stats = registry.get_summary_statistics()
     return HealthResponse(
         version=__version__,
         engine_version=ENGINE_VERSION,
         contract_version=CONTRACT_VERSION,
-        earth_observation_implemented=False,
-        genai_narration_implemented=False,
+        earth_observation_implemented=registry.earth_observation_implemented(),
+        genai_narration_implemented=get_settings().genai_configured,
+        evidence_sources_total=stats["total_registered"],
+        evidence_sources_operational=stats["operational_count"],
+        evidence_sources_usable_for_production=stats["usable_for_production_count"],
         cases_available=len(load_all_cases()),
         engine_capabilities=capabilities["implemented"],
     )
@@ -363,8 +391,18 @@ def verify(
     settings = get_settings()
     # Check explicit data_mode or fallback to request.synthetic
     if request.data_mode is not None:
-        mode_str = str(request.data_mode).upper()
-        is_synthetic = mode_str not in ("REAL_OBSERVATIONS", "OBSERVED", "REAL")
+        mode_str = str(request.data_mode).strip().upper()
+        if mode_str in ("REAL_OBSERVATIONS", "OBSERVED", "REAL"):
+            is_synthetic = False
+        elif mode_str in ("SIMULATED", "SYNTHETIC"):
+            is_synthetic = True
+        else:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"Unsupported data_mode {request.data_mode!r}; expected 'observed' or 'simulated'."
+                ),
+            )
     else:
         is_synthetic = request.synthetic
 

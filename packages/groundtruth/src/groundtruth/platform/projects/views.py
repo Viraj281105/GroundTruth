@@ -12,6 +12,7 @@ import math
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from groundtruth.data_access.aoi_pipeline import AnnualObservationRecord
 from groundtruth.engine import Assessment
@@ -23,9 +24,11 @@ from groundtruth.platform.api.project_schemas import (
     ClimateYearView,
     ConclusionView,
     DimensionView,
+    DocumentSummary,
     EvidenceInventoryView,
     IndicatorInventory,
     InventoryItem,
+    ObservationIngestionStatus,
     ObservationPoint,
     ObservationsView,
     ReadinessCriterion,
@@ -34,6 +37,7 @@ from groundtruth.platform.api.project_schemas import (
     StatusKind,
 )
 from groundtruth.platform.api.schemas import SIMULATED_NOTICE
+from groundtruth.platform.config import get_settings
 from groundtruth.platform.projects.assessment import (
     INDICATORS,
     _read_boundary,
@@ -42,6 +46,7 @@ from groundtruth.platform.projects.assessment import (
 )
 from groundtruth.platform.projects.data import ClimateResult, load_climate, load_observations
 from groundtruth.platform.projects.readiness import (
+    NO_INGESTION_PATH,
     ProjectReadiness,
     compute_project_readiness,
     normalise_month,
@@ -51,6 +56,23 @@ from groundtruth.platform.store.models import ProjectRow
 PUBLIC_REF_PREFIXES: tuple[str, ...] = ("observation:", "climate:", "dimension:", "readiness:")
 """Evidence-ref kinds that point at observations, climate or other dimensions. Any other ref
 (a causal-run evidence id, say) points into diagnostics and is audit-level."""
+
+
+def series_source(bundle: Any) -> str:
+    """Where a series came from, from what its records say they used.
+
+    The stored ``provenance.source`` text comes from a sensor spec shared with the Earth Engine
+    code path and names an Earth Engine collection, which is wrong for data fetched from the
+    Planetary Computer STAC API. So the label is built from the collection ids the records carry and
+    the catalogue they were read from, and falls back to the stored text only when they say nothing.
+    """
+    collections = sorted({c for r in bundle.records for c in (r.collection_ids or ())})
+    origin = getattr(bundle.data_origin, "value", str(bundle.data_origin))
+    if not collections:
+        return str(bundle.provenance.source)
+    host = urlparse(bundle.catalog_url or "").netloc
+    where = f" via {host}" if host else ""
+    return f"{', '.join(collections)}{where} ({origin})"
 
 
 def data_mode_of(project: ProjectRow) -> str:
@@ -142,7 +164,7 @@ def build_observations(
     return ObservationsView(
         status="available",
         unit_id=bundle.unit_id,
-        source=bundle.provenance.source,
+        source=series_source(bundle),
         points=_points(project, bundle.records, _coverage(project, bundle)),
         **common,
     )
@@ -196,9 +218,59 @@ def build_climate(project: ProjectRow, access_level: str, data_dir: Path) -> Cli
 # --- evidence inventory ----------------------------------------------------------------------
 
 
+OBSERVATIONS_STORED = (
+    "Satellite observations are stored for this project. You can request more years or "
+    "indicators from the Earth observation tab."
+)
+OWNER_REQUESTS_INGESTION = (
+    "Satellite observations are requested by the organization that owns this project."
+)
+
+
+def _ingestion_status(
+    project: ProjectRow, access_level: str, has_observations: bool
+) -> ObservationIngestionStatus:
+    """The real state of observation ingestion for this project and this viewer.
+
+    ``available`` means the viewer can start a request. Only the owning organization can (the
+    request endpoint answers 403 to a grantee), and the message never says that nothing is
+    ingested once observations are stored.
+    """
+    if project.case_id:
+        return ObservationIngestionStatus(
+            available=False,
+            message=(
+                "Observations for this project's configured case are ingested by an operator "
+                "with the `groundtruth ingest-stac` command; the app does not start ingestion."
+            ),
+        )
+    if not get_settings().observation_ingestion_enabled:
+        return ObservationIngestionStatus(
+            available=False,
+            message="Observation ingestion is switched off on this server. Ask your administrator.",
+        )
+    if access_level != "owner":
+        state = (
+            "Stored observations are shown on the Earth observation tab."
+            if has_observations
+            else "No satellite observations are stored yet."
+        )
+        return ObservationIngestionStatus(
+            available=False, message=f"{OWNER_REQUESTS_INGESTION} {state}"
+        )
+    if has_observations:
+        return ObservationIngestionStatus(available=True, message=OBSERVATIONS_STORED)
+    return ObservationIngestionStatus(available=True, message=NO_INGESTION_PATH)
+
+
 def build_inventory(
-    project: ProjectRow, access_level: str, data_dir: Path
+    project: ProjectRow,
+    access_level: str,
+    data_dir: Path,
+    documents: list[dict[str, Any]] | None = None,
 ) -> EvidenceInventoryView:
+    """``documents`` are the project's live uploaded documents (``documents.document_dict``)."""
+    docs = documents or []
     indicators: list[IndicatorInventory] = []
     items: list[InventoryItem] = []
     totals: dict[str, int] = {}
@@ -233,7 +305,7 @@ def build_inventory(
                 years=[r.year for r in records],
                 states=states,
                 sensors=sorted({r.sensor for r in records}),
-                source=res.bundle.provenance.source,
+                source=series_source(res.bundle),
                 data_origin=str(res.bundle.data_origin.value),
             )
         )
@@ -244,6 +316,29 @@ def build_inventory(
         kinds.append("climate")
     if project.boundary_sha256:
         kinds.append("boundary")
+    if docs:
+        kinds.append("documents")
+    by_status: dict[str, int] = {}
+    for d in docs:
+        by_status[d["status"]] = by_status.get(d["status"], 0) + 1
+    missing: list[str] = []
+    steps: list[str] = []
+    if not available:
+        missing.append(
+            "No satellite observations are ingested for this project"
+            + (f" ({first_reason})." if first_reason else ".")
+        )
+    if climate.status != "available":
+        missing.append("No climate series is ingested for this project.")
+    if not project.boundary_sha256:
+        missing.append("No project boundary is recorded.")
+        steps.append("Upload the project boundary.")
+    if not docs:
+        missing.append("No project documents (design documents, baseline records) are uploaded.")
+        steps.append("Upload project design documents or baseline records (.pdf, .txt, .md, .csv).")
+    ingestion = _ingestion_status(project, access_level, bool(available))
+    if not available:
+        steps.append(ingestion.message)
     return EvidenceInventoryView(
         data_mode=data_mode_of(project),  # type: ignore[arg-type]
         access_level=access_level,  # type: ignore[arg-type]
@@ -256,6 +351,17 @@ def build_inventory(
         climate_reason=climate.reason,
         boundary_sha256=project.boundary_sha256,
         items=items,
+        documents_count=len(docs),
+        documents_by_status=by_status,
+        documents=[
+            DocumentSummary(
+                **{k: d[k] for k in DocumentSummary.model_fields if k in d},
+            )
+            for d in docs
+        ],
+        missing_evidence=missing,
+        next_steps=steps,
+        observation_ingestion=ingestion,
     )
 
 
