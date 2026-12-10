@@ -87,18 +87,29 @@ class ClaimComparison(BaseModel):
 class ClaimStatementModel(BaseModel):
     """One statement read from the text (additive; see ``claims.statements``)."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
     statement_id: str
+    """The statement's id within this text."""
     kind: str
+    """Kind of statement, e.g. `area_hectares`, `carbon_tco2e`, `causal_attribution`."""
     status: str
     """``extracted`` | ``unsupported_by_available_evidence`` | ``overclaim``."""
     text: str
+    """The statement, verbatim."""
     span: ClaimSpan
+    """Where it is in the text."""
     value: float | None = None
+    """The figure stated, when there is one."""
     unit: str | None = None
+    """Unit of `value`, as written."""
     period: str | None = None
+    """The time period stated, when there is one."""
     reason: str
+    """Why the statement got its status, in plain language."""
     evidence_link: str | None = None
+    """Reference to evidence that bears on the statement. Not linked automatically yet, so null."""
     evidence_gap: str | None = None
+    """What evidence would be needed to test the statement."""
 
 
 class ClaimsResponse(BaseModel):

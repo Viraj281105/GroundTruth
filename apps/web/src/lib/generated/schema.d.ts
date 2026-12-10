@@ -891,7 +891,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Documents uploaded to the project, with processing status */
+        /**
+         * Documents uploaded to the project, with processing status
+         * @description Every document of the project that has not been deleted, each with how far processing
+         *     went (`status`), plus counts per status and the upload limits. Any access level may list.
+         */
         get: operations["list_documents_projects__project_id__documents_get"];
         put?: never;
         /**
@@ -914,7 +918,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The original uploaded bytes */
+        /**
+         * The original uploaded bytes
+         * @description The file exactly as uploaded, with its original name and its SHA-256 in
+         *     `X-GroundTruth-SHA256`. The stored copy is checked against the recorded checksum first; a
+         *     mismatch is 409 `conflict` and nothing is sent. Every download is written to the audit log.
+         */
         get: operations["download_document_projects__project_id__documents__doc_id__download_get"];
         put?: never;
         post?: never;
@@ -955,7 +964,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Soft-delete a document (the record and audit trail remain) */
+        /**
+         * Soft-delete a document (the record and audit trail remain)
+         * @description Marks the document deleted and removes the stored file. The database record and the
+         *     audit log entry remain. Needs edit access to the project.
+         */
         delete: operations["delete_document_projects__project_id__documents__doc_id__delete"];
         options?: never;
         head?: never;
@@ -969,10 +982,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Claims promoted for this project, each matched against the evidence on file */
+        /**
+         * Claims promoted for this project, each matched against the evidence on file
+         * @description Every claim of the project that has not been withdrawn, each compared afresh with the
+         *     evidence on file, plus the list of claim types. Any access level may list.
+         */
         get: operations["list_claims_projects__project_id__claims_get"];
         put?: never;
-        /** Promote a statement from a document, or add a claim, for verification */
+        /**
+         * Promote a statement from a document, or add a claim, for verification
+         * @description Send `document_id`, `start` and `end` to promote a statement found in a document: the
+         *     document is read again and exactly what it says is recorded. Or send `statement_text` to add
+         *     a claim by hand. Either may correct the wording, type, value, unit or period. The new claim
+         *     is compared with the evidence at once. Needs edit access; a bad span or kind is 422.
+         */
         post: operations["create_claim_projects__project_id__claims_post"];
         delete?: never;
         options?: never;
@@ -990,11 +1013,19 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Withdraw a claim (the record and its history remain) */
+        /**
+         * Withdraw a claim (the record and its history remain)
+         * @description Removes the claim from the project's list. Its record and history stay in the database
+         *     and the audit log. Needs edit access; an already withdrawn claim is 404.
+         */
         delete: operations["withdraw_claim_projects__project_id__claims__claim_id__delete"];
         options?: never;
         head?: never;
-        /** Correct a claim's wording, type, value, unit or period */
+        /**
+         * Correct a claim's wording, type, value, unit or period
+         * @description Changes only the fields sent and compares the claim with the evidence again. What was
+         *     originally extracted is kept unchanged in `source.original_*`. Needs edit access.
+         */
         patch: operations["edit_claim_projects__project_id__claims__claim_id__patch"];
         trace?: never;
     };
@@ -1005,7 +1036,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's audit ledger, verified on read */
+        /**
+         * The project's audit ledger, verified on read
+         * @description Every record of the project's ledger, and the result of recomputing each record from its
+         *     stored content and checking the chain. `status` is always this check's result. The ledger
+         *     detects alteration, deletion and reordering; it is not externally timestamped or signed.
+         */
         get: operations["get_project_ledger_projects__project_id__ledger_get"];
         put?: never;
         post?: never;
@@ -1024,7 +1060,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check that a file is exactly the report a ledger record sealed */
+        /**
+         * Check that a file is exactly the report a ledger record sealed
+         * @description Upload a report (at most 25 MB, else 413) and the id of the record that sealed it. The
+         *     answer says whether the file is byte for byte what was sealed and whether the ledger is still
+         *     intact. A record of another project is reported exactly like a missing one. Each check is
+         *     written to the audit log.
+         */
         post: operations["verify_report_projects__project_id__ledger_verify_report_post"];
         delete?: never;
         options?: never;
@@ -1041,7 +1083,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Compare re-run findings with the findings a ledger record stored */
+        /**
+         * Compare re-run findings with the findings a ledger record stored
+         * @description Compares findings from a re-run with those a ledger record stored. Only keys present in
+         *     both are compared, and at least one must be; numbers match within 1e-6. A record of another
+         *     project is reported exactly like a missing one.
+         */
         post: operations["verify_reproducibility_projects__project_id__ledger_verify_reproducibility_post"];
         delete?: never;
         options?: never;
@@ -1056,7 +1103,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reports the organization can download, with their real ledger state */
+        /**
+         * Reports the organization can download, with their real ledger state
+         * @description One entry per project your organization owns or has been granted: whether your access
+         *     level may download the technical dossier, the newest sealed report, and the ledger state
+         *     checked now. Nothing is listed that does not exist.
+         */
         get: operations["list_reports_orgs__slug__reports_get"];
         put?: never;
         post?: never;
@@ -1073,10 +1125,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Observation ingestion requests for a project, newest first */
+        /**
+         * Observation ingestion requests for a project, newest first
+         * @description The project's 20 newest ingestion requests, each as the worker last recorded it, whether
+         *     one is active, and the limits a new request is checked against. Any access level may list.
+         */
         get: operations["list_ingestions_projects__project_id__observations_ingestions_get"];
         put?: never;
-        /** Request satellite observations for the project boundary */
+        /**
+         * Request satellite observations for the project boundary
+         * @description Validates the request against the project's own boundary and the limits, then queues it
+         *     for the worker (202). Nothing is fetched here. One request per project may be active at a
+         *     time (409 otherwise); 503 when this deployment has ingestion switched off. Needs edit
+         *     access.
+         */
         post: operations["request_ingestion_projects__project_id__observations_ingestions_post"];
         delete?: never;
         options?: never;
@@ -1091,7 +1153,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One ingestion request */
+        /**
+         * One ingestion request
+         * @description One request as the worker last recorded it, with its result once finished. A request of
+         *     another project is reported exactly like a missing one (404).
+         */
         get: operations["get_ingestion_projects__project_id__observations_ingestions__ingestion_id__get"];
         put?: never;
         post?: never;
@@ -1110,7 +1176,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a request that has not started */
+        /**
+         * Cancel a request that has not started
+         * @description Cancels a request that is still queued. A running or finished request cannot be cancelled
+         *     (409 `cannot_cancel`). Needs edit access.
+         */
         post: operations["cancel_ingestion_projects__project_id__observations_ingestions__ingestion_id__cancel_post"];
         delete?: never;
         options?: never;
@@ -1125,7 +1195,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List evidence sources (v1) */
+        /**
+         * List evidence sources (v1)
+         * @description Every dataset the platform knows of, each with an honest classification: whether it was
+         *     retrieved, validated, or is blocked for production analysis and why. Counts cover the whole
+         *     registry; `sources` respects the filters. Public reference metadata, so no sign-in is
+         *     needed.
+         */
         get: operations["list_evidence_sources_api_v1_evidence_registry_get"];
         put?: never;
         post?: never;
@@ -1142,7 +1218,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List evidence sources */
+        /**
+         * List evidence sources
+         * @description Every dataset the platform knows of, each with an honest classification: whether it was
+         *     retrieved, validated, or is blocked for production analysis and why. Counts cover the whole
+         *     registry; `sources` respects the filters. Public reference metadata, so no sign-in is
+         *     needed.
+         */
         get: operations["list_evidence_sources_evidence_registry_get"];
         put?: never;
         post?: never;
@@ -1159,7 +1241,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get single evidence source (v1) */
+        /**
+         * Get single evidence source (v1)
+         * @description One registered dataset with its full classification. An unknown id is 404. Public
+         *     reference metadata, so no sign-in is needed.
+         */
         get: operations["get_evidence_source_api_v1_evidence_registry__source_id__get"];
         put?: never;
         post?: never;
@@ -1176,7 +1262,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get single evidence source */
+        /**
+         * Get single evidence source
+         * @description One registered dataset with its full classification. An unknown id is 404. Public
+         *     reference metadata, so no sign-in is needed.
+         */
         get: operations["get_evidence_source_evidence_registry__source_id__get"];
         put?: never;
         post?: never;
@@ -1193,7 +1283,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get structured claim verifications (v1) */
+        /**
+         * Get structured claim verifications (v1)
+         * @description The project's promoted claims, each matched against the evidence on file, with what
+         *     information is missing and the next steps. Only the seeded Kariba case shows its
+         *     demonstration suite, which is labelled simulated. Any access level may read.
+         */
         get: operations["get_structured_claims_api_v1_claims_structured__project_id__get"];
         put?: never;
         post?: never;
@@ -1210,7 +1305,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get structured claim verifications */
+        /**
+         * Get structured claim verifications
+         * @description The project's promoted claims, each matched against the evidence on file, with what
+         *     information is missing and the next steps. Only the seeded Kariba case shows its
+         *     demonstration suite, which is labelled simulated. Any access level may read.
+         */
         get: operations["get_structured_claims_claims_structured__project_id__get"];
         put?: never;
         post?: never;
@@ -1229,7 +1329,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run claim-level verification (v1) */
+        /**
+         * Run claim-level verification (v1)
+         * @description Verifies the claims sent in `custom_claims` (or the project's own) against the evidence
+         *     on file for a project you can see. Invalid claims are 422.
+         */
         post: operations["verify_claims_structured_api_v1_claims_verify_structured_post"];
         delete?: never;
         options?: never;
@@ -1246,7 +1350,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run claim-level verification */
+        /**
+         * Run claim-level verification
+         * @description Verifies the claims sent in `custom_claims` (or the project's own) against the evidence
+         *     on file for a project you can see. Invalid claims are 422.
+         */
         post: operations["verify_claims_structured_claims_verify_structured_post"];
         delete?: never;
         options?: never;
@@ -1261,7 +1369,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether the Groq intelligence provider is configured (v1) */
+        /**
+         * Whether the Groq intelligence provider is configured (v1)
+         * @description Whether the assistant can answer: `status` (`configured` or `unavailable`), the reason
+         *     when it cannot, the provider and the model. Never returns the key.
+         */
         get: operations["intelligence_status_api_v1_intelligence_status_get"];
         put?: never;
         post?: never;
@@ -1278,7 +1390,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether the Groq intelligence provider is configured (no secrets) */
+        /**
+         * Whether the Groq intelligence provider is configured (no secrets)
+         * @description Whether the assistant can answer: `status` (`configured` or `unavailable`), the reason
+         *     when it cannot, the provider and the model. Never returns the key.
+         */
         get: operations["intelligence_status_intelligence_status_get"];
         put?: never;
         post?: never;
@@ -1297,7 +1413,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Project-scoped intelligence inquiry (v1) */
+        /**
+         * Project-scoped intelligence inquiry (v1)
+         * @description Answers a question about one project you can see, from that project's own records only
+         *     (document names and statuses, never their contents). The model narrates; it computes no
+         *     figures. At most 10 questions a minute (429).
+         */
         post: operations["research_intelligence_api_v1_intelligence_research_post"];
         delete?: never;
         options?: never;
@@ -1314,7 +1435,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Project-scoped intelligence inquiry over the project's own retrieved records */
+        /**
+         * Project-scoped intelligence inquiry over the project's own retrieved records
+         * @description Answers a question about one project you can see, from that project's own records only
+         *     (document names and statuses, never their contents). The model narrates; it computes no
+         *     figures. At most 10 questions a minute (429).
+         */
         post: operations["research_intelligence_intelligence_research_post"];
         delete?: never;
         options?: never;
@@ -2005,27 +2131,60 @@ export interface components {
              */
             new_password: string;
         };
-        /** ClaimCandidate */
+        /**
+         * ClaimCandidate
+         * @description A statement found in a document's text. A text match only; never verified.
+         */
         ClaimCandidate: {
-            /** Kind */
+            /**
+             * Kind
+             * @description Kind of statement, e.g. `area_hectares`, `carbon_tco2e`, `vegetation_index_change`.
+             */
             kind: string;
-            /** Value */
+            /**
+             * Value
+             * @description The figure stated, when there is one.
+             */
             value: number | null;
-            /** Unit */
+            /**
+             * Unit
+             * @description Unit of `value`, as written in the text.
+             */
             unit: string | null;
-            /** Start */
+            /**
+             * Start
+             * @description Offset of the first character of the statement in the extracted text.
+             */
             start: number | null;
-            /** End */
+            /**
+             * End
+             * @description Offset just past the last character of the statement.
+             */
             end: number | null;
-            /** Quote */
+            /**
+             * Quote
+             * @description The statement, verbatim.
+             */
             quote: string | null;
-            /** Period */
+            /**
+             * Period
+             * @description The time period the statement refers to, when stated.
+             */
             period: string | null;
-            /** Status */
+            /**
+             * Status
+             * @description `extracted`, `unsupported_by_available_evidence` or `overclaim`.
+             */
             status: string | null;
-            /** Reason */
+            /**
+             * Reason
+             * @description Why the statement got its status.
+             */
             reason: string | null;
-            /** Evidence Gap */
+            /**
+             * Evidence Gap
+             * @description What evidence would be needed to test the statement, when it cannot be tested now.
+             */
             evidence_gap: string | null;
         };
         /**
@@ -2085,57 +2244,120 @@ export interface components {
              * @description Claim type; defaults to the extracted one.
              */
             kind?: string | null;
-            /** Value */
+            /**
+             * Value
+             * @description The claimed figure; defaults to the extracted one.
+             */
             value?: number | null;
-            /** Unit */
+            /**
+             * Unit
+             * @description Unit of `value`; defaults to the extracted one.
+             */
             unit?: string | null;
-            /** Period */
+            /**
+             * Period
+             * @description Time period the claim covers; defaults to the extracted one.
+             */
             period?: string | null;
         };
-        /** ClaimListView */
+        /**
+         * ClaimListView
+         * @description The project's claims, and the claim types that exist.
+         */
         ClaimListView: {
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project listed.
+             */
             project_id: string;
-            /** Claims */
+            /**
+             * Claims
+             * @description Every claim not withdrawn, each with its outcome.
+             */
             claims: components["schemas"]["ClaimView"][];
-            /** Kinds */
+            /**
+             * Kinds
+             * @description Every claim type, for a form that adds or corrects claims.
+             */
             kinds: components["schemas"]["KindView"][];
             /**
              * Note
+             * @description How to read claims and outcomes. Show it with them.
              * @default A claim is what someone said, not a finding. Each one is compared with the evidence on file. UNVERIFIED means the evidence needed to test it is missing or of a kind that cannot establish it; it does not mean the claim is false.
              */
             note: string;
         };
-        /** ClaimOutcomeView */
+        /**
+         * ClaimOutcomeView
+         * @description How a claim compares with the evidence on file. An outcome is not a finding about anyone.
+         */
         ClaimOutcomeView: {
             /**
              * Status
+             * @description `SUPPORTED`, `PARTIALLY_SUPPORTED`, `CONTRADICTED` or `UNVERIFIED` (evidence missing or
+             *     unable to establish the claim; not the same as false).
              * @enum {string}
              */
             status: "SUPPORTED" | "PARTIALLY_SUPPORTED" | "CONTRADICTED" | "UNVERIFIED";
-            /** Headline */
+            /**
+             * Headline
+             * @description One plain sentence stating the outcome.
+             */
             headline: string;
-            /** Reasons */
+            /**
+             * Reasons
+             * @description Why this outcome, and (for `UNVERIFIED`) why the claim cannot be established.
+             */
             reasons: string[];
-            /** Supporting */
+            /**
+             * Supporting
+             * @description Evidence that agrees with the claim.
+             */
             supporting: string[];
-            /** Contradicting */
+            /**
+             * Contradicting
+             * @description Evidence that disagrees with the claim.
+             */
             contradicting: string[];
-            /** Required Evidence */
+            /**
+             * Required Evidence
+             * @description What evidence would be needed to test the claim.
+             */
             required_evidence: string[];
-            /** Available Evidence */
+            /**
+             * Available Evidence
+             * @description Which of that evidence is on file.
+             */
             available_evidence: string[];
-            /** Missing Evidence */
+            /**
+             * Missing Evidence
+             * @description Which of that evidence is missing.
+             */
             missing_evidence: string[];
-            /** Limitations */
+            /**
+             * Limitations
+             * @description What the comparison cannot show.
+             */
             limitations: string[];
-            /** Observed Value */
+            /**
+             * Observed Value
+             * @description The value the evidence gives, when there is one.
+             */
             observed_value: number | null;
-            /** Observed Unit */
+            /**
+             * Observed Unit
+             * @description Unit of `observed_value`.
+             */
             observed_unit: string | null;
-            /** Discrepancy Percentage */
+            /**
+             * Discrepancy Percentage
+             * @description (claimed - observed) / observed x 100, when both are known.
+             */
             discrepancy_percentage: number | null;
-            /** Methodology */
+            /**
+             * Methodology
+             * @description How the comparison was made.
+             */
             methodology: string;
         };
         /**
@@ -2143,62 +2365,131 @@ export interface components {
          * @description Corrections. Only the fields sent change; the original extraction is never altered.
          */
         ClaimPatch: {
-            /** Statement Text */
+            /**
+             * Statement Text
+             * @description Corrected wording of the claim.
+             */
             statement_text?: string | null;
-            /** Kind */
+            /**
+             * Kind
+             * @description Corrected claim type, one of the kinds `GET .../claims` lists.
+             */
             kind?: string | null;
-            /** Value */
+            /**
+             * Value
+             * @description Corrected claimed figure.
+             */
             value?: number | null;
-            /** Unit */
+            /**
+             * Unit
+             * @description Corrected unit of `value`.
+             */
             unit?: string | null;
-            /** Period */
+            /**
+             * Period
+             * @description Corrected time period.
+             */
             period?: string | null;
         };
-        /** ClaimSourceView */
+        /**
+         * ClaimSourceView
+         * @description Where a claim came from, and the claim as it is now tested.
+         */
         ClaimSourceView: {
-            /** Project Claim Id */
+            /**
+             * Project Claim Id
+             * @description The claim's id.
+             */
             project_claim_id: string;
-            /** Document Id */
+            /**
+             * Document Id
+             * @description The source document; null for a typed claim.
+             */
             document_id: string | null;
-            /** Document Name */
+            /**
+             * Document Name
+             * @description File name of the source document.
+             */
             document_name: string | null;
-            /** Document Sha256 */
+            /**
+             * Document Sha256
+             * @description SHA-256 of the source document when the claim was promoted.
+             */
             document_sha256: string | null;
-            /** Start */
+            /**
+             * Start
+             * @description Start of the statement in the document text.
+             */
             start: number | null;
-            /** End */
+            /**
+             * End
+             * @description End of the statement in the document text.
+             */
             end: number | null;
             /**
              * Original Text
              * @description Exactly what the document said. Never edited.
              */
             original_text: string;
-            /** Original Kind */
+            /**
+             * Original Kind
+             * @description Claim type as first extracted.
+             */
             original_kind: string | null;
-            /** Original Value */
+            /**
+             * Original Value
+             * @description Figure as first extracted.
+             */
             original_value: number | null;
-            /** Original Unit */
+            /**
+             * Original Unit
+             * @description Unit as first extracted.
+             */
             original_unit: string | null;
-            /** Original Period */
+            /**
+             * Original Period
+             * @description Period as first extracted.
+             */
             original_period: string | null;
-            /** Statement Text */
+            /**
+             * Statement Text
+             * @description The wording now tested, after any correction.
+             */
             statement_text: string;
-            /** Kind */
+            /**
+             * Kind
+             * @description The claim type now tested.
+             */
             kind: string;
-            /** Value */
+            /**
+             * Value
+             * @description The figure now tested.
+             */
             value: number | null;
-            /** Unit */
+            /**
+             * Unit
+             * @description Unit of `value`.
+             */
             unit: string | null;
-            /** Period */
+            /**
+             * Period
+             * @description The period now tested.
+             */
             period: string | null;
             /**
              * Edited
              * @description True when the tested claim differs from what was extracted.
              */
             edited: boolean;
-            /** Created At */
+            /**
+             * Created At
+             * @description When the claim was promoted (ISO 8601, UTC).
+             */
             created_at: string | null;
-            /** Updated At */
+            /**
+             * Updated At
+             * @description When the claim was last corrected (ISO 8601, UTC).
+             */
             updated_at: string | null;
         };
         /**
@@ -2227,29 +2518,63 @@ export interface components {
          * @description One statement read from the text (additive; see ``claims.statements``).
          */
         ClaimStatementModel: {
-            /** Statement Id */
+            /**
+             * Statement Id
+             * @description The statement's id within this text.
+             */
             statement_id: string;
-            /** Kind */
+            /**
+             * Kind
+             * @description Kind of statement, e.g. `area_hectares`, `carbon_tco2e`, `causal_attribution`.
+             */
             kind: string;
-            /** Status */
+            /**
+             * Status
+             * @description ``extracted`` | ``unsupported_by_available_evidence`` | ``overclaim``.
+             */
             status: string;
-            /** Text */
+            /**
+             * Text
+             * @description The statement, verbatim.
+             */
             text: string;
+            /** @description Where it is in the text. */
             span: components["schemas"]["ClaimSpan"];
-            /** Value */
+            /**
+             * Value
+             * @description The figure stated, when there is one.
+             */
             value: number | null;
-            /** Unit */
+            /**
+             * Unit
+             * @description Unit of `value`, as written.
+             */
             unit: string | null;
-            /** Period */
+            /**
+             * Period
+             * @description The time period stated, when there is one.
+             */
             period: string | null;
-            /** Reason */
+            /**
+             * Reason
+             * @description Why the statement got its status, in plain language.
+             */
             reason: string;
-            /** Evidence Link */
+            /**
+             * Evidence Link
+             * @description Reference to evidence that bears on the statement. Not linked automatically yet, so null.
+             */
             evidence_link: string | null;
-            /** Evidence Gap */
+            /**
+             * Evidence Gap
+             * @description What evidence would be needed to test the statement.
+             */
             evidence_gap: string | null;
         };
-        /** ClaimVerificationRequest */
+        /**
+         * ClaimVerificationRequest
+         * @description A project to verify claims for, optionally with claims to verify instead of its own.
+         */
         ClaimVerificationRequest: {
             /**
              * Project Id
@@ -2265,18 +2590,29 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
         };
-        /** ClaimView */
+        /**
+         * ClaimView
+         * @description One claim, its source and how it compares with the evidence.
+         */
         ClaimView: {
-            /** Id */
+            /**
+             * Id
+             * @description The claim's id.
+             */
             id: string;
-            /** Kind Label */
+            /**
+             * Kind Label
+             * @description Readable name of the claim type.
+             */
             kind_label: string;
             /**
              * Checkable
              * @description Whether the platform has any check for this kind of claim.
              */
             checkable: boolean;
+            /** @description Where the claim came from, and its current wording. */
             source: components["schemas"]["ClaimSourceView"];
+            /** @description How it compares with the evidence on file. */
             outcome: components["schemas"]["ClaimOutcomeView"];
         };
         /**
@@ -2833,11 +3169,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** DocumentListView */
+        /**
+         * DocumentListView
+         * @description The project's documents, with the upload limits.
+         */
         DocumentListView: {
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project listed.
+             */
             project_id: string;
-            /** Documents */
+            /**
+             * Documents
+             * @description Every document not deleted, newest first.
+             */
             documents: components["schemas"]["DocumentView"][];
             /**
              * Counts
@@ -2846,9 +3191,15 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
-            /** Max Bytes */
+            /**
+             * Max Bytes
+             * @description Largest file an upload accepts, in bytes.
+             */
             max_bytes: number;
-            /** Allowed Extensions */
+            /**
+             * Allowed Extensions
+             * @description File extensions an upload accepts, e.g. `.pdf`.
+             */
             allowed_extensions: string[];
         };
         /**
@@ -2856,29 +3207,53 @@ export interface components {
          * @description One uploaded project document. ``status`` says how far processing went, never more.
          */
         DocumentSummary: {
-            /** Id */
+            /**
+             * Id
+             * @description The document's id.
+             */
             id: string;
-            /** Filename */
+            /**
+             * Filename
+             * @description The file's original name.
+             */
             filename: string;
-            /** Content Type */
+            /**
+             * Content Type
+             * @description Its media type, e.g. `application/pdf`.
+             */
             content_type: string;
-            /** Size Bytes */
+            /**
+             * Size Bytes
+             * @description Its size in bytes.
+             */
             size_bytes: number;
-            /** Sha256 */
+            /**
+             * Sha256
+             * @description SHA-256 of the file as uploaded. Absent below the `contribute` level.
+             */
             sha256: string | null;
             /**
              * Uploaded At
              * Format: date-time
+             * @description When it was uploaded.
              */
             uploaded_at: string;
             /**
              * Status
+             * @description `uploaded` (stored only), `text_extracted`, `extraction_unsupported` (no text can be read
+             *     from this file type) or `extraction_failed`.
              * @enum {string}
              */
             status: "uploaded" | "text_extracted" | "extraction_unsupported" | "extraction_failed";
-            /** Status Detail */
+            /**
+             * Status Detail
+             * @description Why extraction failed or is unsupported.
+             */
             status_detail: string | null;
-            /** Extracted Claims Count */
+            /**
+             * Extracted Claims Count
+             * @description Claim candidates found in the text; null when no text was read.
+             */
             extracted_claims_count: number | null;
         };
         /**
@@ -2892,40 +3267,77 @@ export interface components {
              */
             file: string;
         };
-        /** DocumentView */
+        /**
+         * DocumentView
+         * @description One uploaded document with its project and processing details.
+         */
         DocumentView: {
-            /** Id */
+            /**
+             * Id
+             * @description The document's id.
+             */
             id: string;
-            /** Filename */
+            /**
+             * Filename
+             * @description The file's original name.
+             */
             filename: string;
-            /** Content Type */
+            /**
+             * Content Type
+             * @description Its media type, e.g. `application/pdf`.
+             */
             content_type: string;
-            /** Size Bytes */
+            /**
+             * Size Bytes
+             * @description Its size in bytes.
+             */
             size_bytes: number;
-            /** Sha256 */
+            /**
+             * Sha256
+             * @description SHA-256 of the file as uploaded. Absent below the `contribute` level.
+             */
             sha256: string | null;
             /**
              * Uploaded At
              * Format: date-time
+             * @description When it was uploaded.
              */
             uploaded_at: string;
             /**
              * Status
+             * @description `uploaded` (stored only), `text_extracted`, `extraction_unsupported` (no text can be read
+             *     from this file type) or `extraction_failed`.
              * @enum {string}
              */
             status: "uploaded" | "text_extracted" | "extraction_unsupported" | "extraction_failed";
-            /** Status Detail */
+            /**
+             * Status Detail
+             * @description Why extraction failed or is unsupported.
+             */
             status_detail: string | null;
-            /** Extracted Claims Count */
+            /**
+             * Extracted Claims Count
+             * @description Claim candidates found in the text; null when no text was read.
+             */
             extracted_claims_count: number | null;
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project the document belongs to.
+             */
             project_id: string;
-            /** Uploaded By */
+            /**
+             * Uploaded By
+             * @description Id of the user who uploaded it, when known.
+             */
             uploaded_by: string | null;
-            /** Extracted Text Chars */
+            /**
+             * Extracted Text Chars
+             * @description Characters of text read from the file; null when no text was read.
+             */
             extracted_text_chars: number | null;
             /**
              * Processing Note
+             * @description What storing a document does and does not mean. Show it with the document.
              * @default Stored and checksummed. A document is not evidence of any claim until independently checked; extracted claim candidates are text matches, not verified facts.
              */
             processing_note: string;
@@ -3244,38 +3656,68 @@ export interface components {
             /** @description State of user-supplied observation ingestion, when any has been attempted. */
             observation_ingestion: components["schemas"]["ObservationIngestionStatus"] | null;
         };
-        /** EvidenceRegistryResponse */
+        /**
+         * EvidenceRegistryResponse
+         * @description Every registered dataset, with counts by lifecycle and use.
+         */
         EvidenceRegistryResponse: {
-            /** Total Registered */
+            /**
+             * Total Registered
+             * @description Sources registered.
+             */
             total_registered: number;
-            /** Discovered */
+            /**
+             * Discovered
+             * @description Sources in the `discovered` lifecycle state.
+             */
             discovered: number;
-            /** Accessible */
+            /**
+             * Accessible
+             * @description Sources in the `accessible` state.
+             */
             accessible: number;
-            /** Integrated */
+            /**
+             * Integrated
+             * @description Sources in the `integrated` state.
+             */
             integrated: number;
-            /** Validated */
+            /**
+             * Validated
+             * @description Sources in the `validated` state.
+             */
             validated: number;
-            /** Quarantined */
+            /**
+             * Quarantined
+             * @description Sources in the `quarantined` state.
+             */
             quarantined: number;
-            /** Operational Count */
+            /**
+             * Operational Count
+             * @description Sources with a validated automated ingestion path.
+             */
             operational_count: number;
             /**
              * Usable For Production Count
+             * @description Sources not blocked for production analysis.
              * @default 0
              */
             usable_for_production_count: number;
             /**
              * Blocked Count
+             * @description Sources blocked for production analysis.
              * @default 0
              */
             blocked_count: number;
             /**
              * Synthetic Count
+             * @description Simulated sources.
              * @default 0
              */
             synthetic_count: number;
-            /** Ingestion Mode Counts */
+            /**
+             * Ingestion Mode Counts
+             * @description Sources per ingestion mode.
+             */
             ingestion_mode_counts: {
                 [key: string]: number;
             };
@@ -3286,10 +3728,14 @@ export interface components {
             average_completeness: number | null;
             /**
              * Completeness Measured Count
+             * @description Sources whose completeness was measured.
              * @default 0
              */
             completeness_measured_count: number;
-            /** Sources */
+            /**
+             * Sources
+             * @description The sources listed, after any filter.
+             */
             sources: components["schemas"]["EvidenceSourceResponse"][];
         };
         /**
@@ -3332,42 +3778,91 @@ export interface components {
          * @description Truthful classification of one dataset. Public reference metadata only (no tenant data).
          */
         EvidenceSourceResponse: {
-            /** Source Id */
+            /**
+             * Source Id
+             * @description The source's identifier.
+             */
             source_id: string;
-            /** Title */
+            /**
+             * Title
+             * @description The dataset's name.
+             */
             title: string;
-            /** Provider */
+            /**
+             * Provider
+             * @description Who publishes it.
+             */
             provider: string;
-            /** Source Url */
+            /**
+             * Source Url
+             * @description Where the dataset is published.
+             */
             source_url: string;
-            /** Dataset Identifier */
+            /**
+             * Dataset Identifier
+             * @description The publisher's identifier, or the local path, of the dataset.
+             */
             dataset_identifier: string;
-            /** Version */
+            /**
+             * Version
+             * @description Dataset version.
+             */
             version: string;
-            /** License */
+            /**
+             * License
+             * @description The dataset's licence.
+             */
             license: string;
-            /** Permitted Usage */
+            /**
+             * Permitted Usage
+             * @description What the licence allows.
+             */
             permitted_usage: string;
-            /** Modality */
+            /**
+             * Modality
+             * @description Kind of data, e.g. `optical_surface_reflectance`, `gridded_meteorology`,
+             *     `synthetic_benchmark`.
+             */
             modality: string;
-            /** Spatial Coverage */
+            /**
+             * Spatial Coverage
+             * @description Area the dataset covers.
+             */
             spatial_coverage: string;
-            /** Temporal Coverage Start */
+            /**
+             * Temporal Coverage Start
+             * @description Start of the period the dataset covers.
+             */
             temporal_coverage_start: string;
-            /** Temporal Coverage End */
+            /**
+             * Temporal Coverage End
+             * @description End of the period the dataset covers.
+             */
             temporal_coverage_end: string;
-            /** Spatial Resolution */
+            /**
+             * Spatial Resolution
+             * @description Ground size of one cell or pixel.
+             */
             spatial_resolution: string;
-            /** Temporal Resolution */
+            /**
+             * Temporal Resolution
+             * @description Time between observations.
+             */
             temporal_resolution: string;
-            /** Acquisition Date */
+            /**
+             * Acquisition Date
+             * @description When the data held locally was acquired, when known.
+             */
             acquisition_date: string | null;
             /**
              * Retrieval Timestamp
              * @description Null when the dataset was never retrieved.
              */
             retrieval_timestamp: string | null;
-            /** Processing History */
+            /**
+             * Processing History
+             * @description Each transformation applied to the raw data: step name, algorithm, parameters, output.
+             */
             processing_history: {
                 [key: string]: unknown;
             }[];
@@ -3381,26 +3876,39 @@ export interface components {
              * @description Null unless measured from retrieved data.
              */
             completeness_percentage: number | null;
-            /** Missingness Summary */
+            /**
+             * Missingness Summary
+             * @description What is missing from the data held, in plain language.
+             */
             missingness_summary: string;
             /**
              * Content Hash
              * @description sha256 of a real local artefact; null otherwise.
              */
             content_hash: string | null;
-            /** Lifecycle */
+            /**
+             * Lifecycle
+             * @description `discovered`, `accessible`, `integrated`, `validated` or `quarantined`.
+             */
             lifecycle: string;
             /**
              * Is Operational Integration
              * @description True only with a validated automated ingestion path.
              */
             is_operational_integration: boolean;
-            /** Sutva Compliant */
+            /**
+             * Sutva Compliant
+             * @description Whether the source suits the causal design's no-interference assumption (SUTVA).
+             */
             sutva_compliant: boolean;
-            /** Quarantine Reason */
+            /**
+             * Quarantine Reason
+             * @description Why the source is quarantined; null otherwise.
+             */
             quarantine_reason: string | null;
             /**
              * Notes
+             * @description Anything else a user of the source should know.
              * @default
              */
             notes: string;
@@ -3416,40 +3924,63 @@ export interface components {
             validation_status: string;
             /**
              * Validation Evidence
+             * @description What the validation rests on; `none` when not validated.
              * @default none
              */
             validation_evidence: string;
             /**
              * Blocked For Production Analysis
+             * @description True when the source may not feed a production analysis.
              * @default true
              */
             blocked_for_production_analysis: boolean;
-            /** Blocked Reason */
+            /**
+             * Blocked Reason
+             * @description Why it is blocked.
+             */
             blocked_reason: string | null;
             /**
              * Quality Measured
+             * @description Whether any quality figure was computed from retrieved data.
              * @default false
              */
             quality_measured: boolean;
             /**
              * Quality Note
+             * @description How quality was measured, or why it was not.
              * @default
              */
             quality_note: string;
             /**
              * Retrieval Status
+             * @description `retrieved` or `not_retrieved`.
              * @default not_retrieved
              */
             retrieval_status: string;
-            /** Retrieval Provenance */
+            /**
+             * Retrieval Provenance
+             * @description How the retrieved data was obtained.
+             */
             retrieval_provenance: string | null;
-            /** Content Hash Scope */
+            /**
+             * Content Hash Scope
+             * @description Which file `content_hash` is computed over.
+             */
             content_hash_scope: string | null;
-            /** Retrieved Temporal Coverage */
+            /**
+             * Retrieved Temporal Coverage
+             * @description The period actually retrieved, which may be shorter than the dataset's.
+             */
             retrieved_temporal_coverage: string | null;
-            /** Local Artifact Paths */
+            /**
+             * Local Artifact Paths
+             * @description Repository paths of the local files declared for this source.
+             */
             local_artifact_paths: string[];
-            /** Artifacts Present */
+            /**
+             * Artifacts Present
+             * @description Whether those files exist on this server; null when none are declared.
+             */
             artifacts_present: boolean | null;
         };
         /**
@@ -3481,18 +4012,31 @@ export interface components {
             /** @description Where it was found. */
             span: components["schemas"]["ClaimSpan"];
         };
-        /** ExtractionView */
+        /**
+         * ExtractionView
+         * @description Claim candidates read from one document's text.
+         */
         ExtractionView: {
-            /** Document Id */
+            /**
+             * Document Id
+             * @description The document read.
+             */
             document_id: string;
             /**
              * Status
+             * @description Always `text_extracted`: other documents answer 409.
              * @constant
              */
             status: "text_extracted";
-            /** Claims Count */
+            /**
+             * Claims Count
+             * @description Number of candidates found.
+             */
             claims_count: number;
-            /** Candidates */
+            /**
+             * Candidates
+             * @description Each statement found, in text order.
+             */
             candidates: components["schemas"]["ClaimCandidate"][];
             /**
              * Verified
@@ -3503,6 +4047,7 @@ export interface components {
             verified: false;
             /**
              * Note
+             * @description What the candidates are and are not. Show it with them.
              * @default Stored and checksummed. A document is not evidence of any claim until independently checked; extracted claim candidates are text matches, not verified facts.
              */
             note: string;
@@ -3736,77 +4281,169 @@ export interface components {
              */
             data_origin: string | null;
         };
-        /** IngestionCoverageView */
+        /**
+         * IngestionCoverageView
+         * @description How completely the requested years were covered.
+         */
         IngestionCoverageView: {
-            /** Threshold Pct */
+            /**
+             * Threshold Pct
+             * @description Coverage of the area a year needs to count as complete, percent.
+             */
             threshold_pct: number;
-            /** Complete Years */
+            /**
+             * Complete Years
+             * @description Years at or above the threshold.
+             */
             complete_years: number[];
-            /** Partial Years */
+            /**
+             * Partial Years
+             * @description Years with a value but below the threshold.
+             */
             partial_years: number[];
-            /** Years Without Data */
+            /**
+             * Years Without Data
+             * @description Years left empty; never estimated.
+             */
             years_without_data: number[];
         };
-        /** IngestionLimitsView */
+        /**
+         * IngestionLimitsView
+         * @description The limits a request is checked against.
+         */
         IngestionLimitsView: {
-            /** First Year */
+            /**
+             * First Year
+             * @description Earliest year that can be requested.
+             */
             first_year: number;
-            /** Last Year */
+            /**
+             * Last Year
+             * @description Latest year that can be requested (the current year).
+             */
             last_year: number;
-            /** Max Years */
+            /**
+             * Max Years
+             * @description Most years in one request.
+             */
             max_years: number;
-            /** Max Total Scenes */
+            /**
+             * Max Total Scenes
+             * @description Most scenes in one request, across all years.
+             */
             max_total_scenes: number;
-            /** Min Resolution M */
+            /**
+             * Min Resolution M
+             * @description Finest grid size, metres.
+             */
             min_resolution_m: number;
-            /** Max Resolution M */
+            /**
+             * Max Resolution M
+             * @description Coarsest grid size, metres.
+             */
             max_resolution_m: number;
-            /** Max Grid Pixels */
+            /**
+             * Max Grid Pixels
+             * @description Most grid cells the project area may need at the chosen grid size.
+             */
             max_grid_pixels: number;
-            /** Coverage Threshold Pct */
+            /**
+             * Coverage Threshold Pct
+             * @description Coverage a year needs to count as complete, percent.
+             */
             coverage_threshold_pct: number;
-            /** Indicators */
+            /**
+             * Indicators
+             * @description Indicators that can be requested.
+             */
             indicators: string[];
-            /** Default Indicators */
+            /**
+             * Default Indicators
+             * @description Indicators computed when none are named.
+             */
             default_indicators: string[];
         };
-        /** IngestionListView */
+        /**
+         * IngestionListView
+         * @description The project's ingestion requests, with the limits for a new one.
+         */
         IngestionListView: {
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project.
+             */
             project_id: string;
-            /** Enabled */
+            /**
+             * Enabled
+             * @description Whether this deployment accepts ingestion requests.
+             */
             enabled: boolean;
             /**
              * Active
              * @description True while a request is queued or running.
              */
             active: boolean;
+            /** @description The limits a new request is checked against. */
             limits: components["schemas"]["IngestionLimitsView"];
-            /** Ingestions */
+            /**
+             * Ingestions
+             * @description The 20 newest requests, newest first.
+             */
             ingestions: components["schemas"]["IngestionView"][];
-            /** Explanation */
+            /**
+             * Explanation
+             * @description How requests are processed. Show it with the list.
+             */
             explanation: string;
         };
-        /** IngestionParamsView */
+        /**
+         * IngestionParamsView
+         * @description The parameters a request was accepted with, after server validation.
+         */
         IngestionParamsView: {
-            /** Start Year */
+            /**
+             * Start Year
+             * @description First calendar year.
+             */
             start_year: number;
-            /** End Year */
+            /**
+             * End Year
+             * @description Last calendar year.
+             */
             end_year: number;
-            /** Window Start */
+            /**
+             * Window Start
+             * @description Season start in each year, MM-DD.
+             */
             window_start: string;
-            /** Window End */
+            /**
+             * Window End
+             * @description Season end in each year, MM-DD.
+             */
             window_end: string;
-            /** Max Cloud Cover */
+            /**
+             * Max Cloud Cover
+             * @description Scene cloud cover limit, percent.
+             */
             max_cloud_cover: number;
-            /** Indicators */
+            /**
+             * Indicators
+             * @description Indicators computed: some of ndvi, evi, ndmi, nbr.
+             */
             indicators: string[];
-            /** Resolution M */
+            /**
+             * Resolution M
+             * @description Analysis grid size in metres.
+             */
             resolution_m: number;
-            /** Max Scenes Per Year */
+            /**
+             * Max Scenes Per Year
+             * @description Most scenes combined per year.
+             */
             max_scenes_per_year: number;
             /**
              * Platform
+             * @description Satellite platform.
              * @default sentinel-2
              */
             platform: string;
@@ -3862,32 +4499,49 @@ export interface components {
              */
             max_scenes_per_year?: number;
         };
-        /** IngestionResultView */
+        /**
+         * IngestionResultView
+         * @description What a finished ingestion produced, with its provenance.
+         */
         IngestionResultView: {
-            /** Catalog Url */
+            /**
+             * Catalog Url
+             * @description STAC catalogue the scenes were found in.
+             */
             catalog_url: string | null;
-            /** Platform */
+            /**
+             * Platform
+             * @description Satellite platform.
+             */
             platform: string | null;
-            /** Collection */
+            /**
+             * Collection
+             * @description Catalogue collection, e.g. `sentinel-2-l2a`.
+             */
             collection: string | null;
             /**
              * Bbox
+             * @description Bounding box searched: west, south, east, north (degrees).
              * @default []
              */
             bbox: number[];
             /**
              * Years Requested
+             * @description Every year asked for.
              * @default []
              */
             years_requested: number[];
             /**
              * Years
+             * @description What each year produced.
              * @default []
              */
             years: components["schemas"]["IngestionYearView"][];
+            /** @description Coverage across the years. */
             coverage: components["schemas"]["IngestionCoverageView"] | null;
             /**
              * Stored Bundles
+             * @description Evidence file stored per indicator.
              * @default {}
              */
             stored_bundles: {
@@ -3895,40 +4549,74 @@ export interface components {
             };
             /**
              * Limitations
+             * @description What these values cannot show.
              * @default []
              */
             limitations: string[];
-            /** Code Version */
+            /**
+             * Code Version
+             * @description Version of the code that processed the scenes.
+             */
             code_version: string | null;
-            /** Method */
+            /**
+             * Method
+             * @description How scenes were masked and reduced.
+             */
             method: string | null;
         };
-        /** IngestionView */
+        /**
+         * IngestionView
+         * @description One request for satellite observations, as the worker last recorded it.
+         */
         IngestionView: {
-            /** Id */
+            /**
+             * Id
+             * @description The request's id.
+             */
             id: string;
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project.
+             */
             project_id: string;
             /**
              * Status
+             * @description `queued`, `running`, `succeeded`, `partial`, `failed` or `cancelled`.
              * @enum {string}
              */
             status: "queued" | "running" | "succeeded" | "partial" | "failed" | "cancelled";
-            /** Status Detail */
+            /**
+             * Status Detail
+             * @description What happened, in plain language.
+             */
             status_detail: string | null;
-            /** Error Code */
+            /**
+             * Error Code
+             * @description Why it failed, as a stable code; null unless failed.
+             */
             error_code: string | null;
+            /** @description The parameters accepted. */
             params: components["schemas"]["IngestionParamsView"];
-            /** Requested By */
+            /**
+             * Requested By
+             * @description Id of the user who requested it.
+             */
             requested_by: string | null;
             /**
              * Created At
              * Format: date-time
+             * @description When it was requested.
              */
             created_at: string;
-            /** Started At */
+            /**
+             * Started At
+             * @description When the worker started it.
+             */
             started_at: string | null;
-            /** Finished At */
+            /**
+             * Finished At
+             * @description When it finished.
+             */
             finished_at: string | null;
             /**
              * Age Seconds
@@ -3940,13 +4628,23 @@ export interface components {
              * @description Set when a queued request has waited unusually long.
              */
             waiting_hint: string | null;
+            /** @description What it produced; null until it finishes. */
             result: components["schemas"]["IngestionResultView"] | null;
-            /** Ledger Record Id */
+            /**
+             * Ledger Record Id
+             * @description The ledger record that recorded the stored evidence.
+             */
             ledger_record_id: string | null;
         };
-        /** IngestionYearView */
+        /**
+         * IngestionYearView
+         * @description What one requested year produced.
+         */
         IngestionYearView: {
-            /** Year */
+            /**
+             * Year
+             * @description The calendar year.
+             */
             year: number;
             /**
              * State
@@ -3954,31 +4652,47 @@ export interface components {
              * @enum {string}
              */
             state: "observed" | "partial_coverage" | "no_usable_data";
-            /** N Scenes */
+            /**
+             * N Scenes
+             * @description Scenes combined for the year.
+             */
             n_scenes: number | null;
             /**
              * Scene Ids
+             * @description Identifiers of those scenes in the catalogue.
              * @default []
              */
             scene_ids: string[];
             /**
              * Acquisition Dates
+             * @description When each scene was acquired.
              * @default []
              */
             acquisition_dates: string[];
             /**
              * Contributing Tiles
+             * @description Satellite tiles the scenes came from.
              * @default []
              */
             contributing_tiles: string[];
-            /** Aoi Coverage Pct */
+            /**
+             * Aoi Coverage Pct
+             * @description Percent of the project area the scenes cover.
+             */
             aoi_coverage_pct: number | null;
-            /** Clear Pixel Fraction */
+            /**
+             * Clear Pixel Fraction
+             * @description Fraction of grid cells inside the area that were clear of cloud.
+             */
             clear_pixel_fraction: number | null;
-            /** Is Spatially Complete */
+            /**
+             * Is Spatially Complete
+             * @description True when coverage reaches the threshold.
+             */
             is_spatially_complete: boolean | null;
             /**
              * Values
+             * @description One value per indicator for the area; null when it could not be measured.
              * @default {}
              */
             values: {
@@ -3991,7 +4705,10 @@ export interface components {
          * @enum {string}
          */
         IntelligenceMode: "environmental_research" | "policy_news_analysis" | "proposal_analysis" | "csr_due_diligence" | "contradiction_detection" | "stakeholder_reports";
-        /** IntelligenceQueryRequest */
+        /**
+         * IntelligenceQueryRequest
+         * @description A question for the language-model assistant about one project.
+         */
         IntelligenceQueryRequest: {
             /**
              * Query
@@ -4255,43 +4972,97 @@ export interface components {
              */
             note: string;
         };
-        /** KindView */
+        /**
+         * KindView
+         * @description A claim type a claim may have.
+         */
         KindView: {
-            /** Kind */
+            /**
+             * Kind
+             * @description The type's identifier.
+             */
             kind: string;
-            /** Label */
+            /**
+             * Label
+             * @description Its readable name.
+             */
             label: string;
-            /** Checkable */
+            /**
+             * Checkable
+             * @description Whether the platform has any check for it.
+             */
             checkable: boolean;
-            /** Note */
+            /**
+             * Note
+             * @description What a check of this type can and cannot show.
+             */
             note: string;
         };
-        /** LedgerFailureView */
+        /**
+         * LedgerFailureView
+         * @description One place where the ledger no longer matches what was written.
+         */
         LedgerFailureView: {
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The record that failed, when one can be named.
+             */
             record_id: string | null;
-            /** Sequence */
+            /**
+             * Sequence
+             * @description Its position in the chain.
+             */
             sequence: number | null;
-            /** Reason */
+            /**
+             * Reason
+             * @description What did not match.
+             */
             reason: string;
         };
-        /** LedgerRecordView */
+        /**
+         * LedgerRecordView
+         * @description One ledger record.
+         */
         LedgerRecordView: {
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The record's id.
+             */
             record_id: string;
-            /** Sequence */
+            /**
+             * Sequence
+             * @description Position in the project's chain; null for a legacy record written before chaining.
+             */
             sequence: number | null;
-            /** Record Kind */
+            /**
+             * Record Kind
+             * @description `assessment`, `report.sealed` or `observation.ingested`.
+             */
             record_kind: string;
-            /** Timestamp */
+            /**
+             * Timestamp
+             * @description When the record was written (ISO 8601, UTC).
+             */
             timestamp: string;
-            /** Git Commit Sha */
+            /**
+             * Git Commit Sha
+             * @description Commit of the code that wrote the record.
+             */
             git_commit_sha: string;
-            /** Merkle Root Hash */
+            /**
+             * Merkle Root Hash
+             * @description Hash of the record's content, chained to the previous record's.
+             */
             merkle_root_hash: string;
-            /** Prev Root Hash */
+            /**
+             * Prev Root Hash
+             * @description `merkle_root_hash` of the previous record; null for the first.
+             */
             prev_root_hash: string | null;
-            /** Report Version */
+            /**
+             * Report Version
+             * @description Version of the content recorded.
+             */
             report_version: string;
             /**
              * Report Sha256
@@ -4299,40 +5070,76 @@ export interface components {
              */
             report_sha256: string | null;
         };
-        /** LedgerView */
+        /**
+         * LedgerView
+         * @description A project's audit ledger, recomputed and checked on this read.
+         */
         LedgerView: {
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project.
+             */
             project_id: string;
             /**
              * Status
+             * @description `verified` (chain intact), `failed` (altered), `legacy_unverifiable` (only records written
+             *     before chaining) or `empty`. Always the result of this check, never a stored flag.
              * @enum {string}
              */
             status: "empty" | "verified" | "failed" | "legacy_unverifiable";
-            /** Message */
+            /**
+             * Message
+             * @description The check's result in one sentence.
+             */
             message: string;
-            /** Record Count */
+            /**
+             * Record Count
+             * @description Chained records checked.
+             */
             record_count: number;
-            /** Legacy Record Count */
+            /**
+             * Legacy Record Count
+             * @description Records written before chaining, which cannot be checked.
+             */
             legacy_record_count: number;
-            /** Head Sequence */
+            /**
+             * Head Sequence
+             * @description Sequence number of the newest chained record.
+             */
             head_sequence: number | null;
-            /** Head Record Id */
+            /**
+             * Head Record Id
+             * @description Id of the newest chained record.
+             */
             head_record_id: string | null;
-            /** Ledger Root */
+            /**
+             * Ledger Root
+             * @description One hash over the whole chain; changes if any record changes.
+             */
             ledger_root: string | null;
-            /** Verified At */
+            /**
+             * Verified At
+             * @description When this check ran (ISO 8601, UTC).
+             */
             verified_at: string;
             /**
              * Durable
              * @description True when records are stored in the database.
              */
             durable: boolean;
-            /** Failures */
+            /**
+             * Failures
+             * @description Every mismatch found; empty when the chain is intact.
+             */
             failures: components["schemas"]["LedgerFailureView"][];
-            /** Records */
+            /**
+             * Records
+             * @description Every record, oldest first.
+             */
             records: components["schemas"]["LedgerRecordView"][];
             /**
              * Limitations
+             * @description What the ledger can and cannot prove. Show it with the status.
              * @default Records are recomputed from stored content and chained to each other. The ledger is not externally timestamped or digitally signed, so it detects alteration, deletion and reordering but cannot by itself prove when a record was written.
              */
             limitations: string;
@@ -4472,9 +5279,15 @@ export interface components {
          * @description Whether any path exists to ingest satellite observations for this project.
          */
         ObservationIngestionStatus: {
-            /** Available */
+            /**
+             * Available
+             * @description True when this viewer can request satellite observations for the project.
+             */
             available: boolean;
-            /** Message */
+            /**
+             * Message
+             * @description What is stored, and what the viewer can do next, in plain language.
+             */
             message: string;
         };
         /**
@@ -5040,46 +5853,91 @@ export interface components {
              */
             password: string;
         };
-        /** ReportEntry */
+        /**
+         * ReportEntry
+         * @description What one project offers for download, and its ledger state.
+         */
         ReportEntry: {
-            /** Project Id */
+            /**
+             * Project Id
+             * @description The project's id.
+             */
             project_id: string;
-            /** Project Slug */
+            /**
+             * Project Slug
+             * @description The project's slug.
+             */
             project_slug: string;
-            /** Project Name */
+            /**
+             * Project Name
+             * @description The project's name.
+             */
             project_name: string;
-            /** Data Mode */
+            /**
+             * Data Mode
+             * @description Whether the project's data is observed or simulated.
+             */
             data_mode: string;
-            /** Access Level */
+            /**
+             * Access Level
+             * @description Your access level to the project.
+             */
             access_level: string;
             /**
              * Dossier Available
              * @description True when the caller's access level may download the technical dossier.
              */
             dossier_available: boolean;
-            /** Dossier Path */
+            /**
+             * Dossier Path
+             * @description API path that exports the dossier; null when you may not download it.
+             */
             dossier_path: string | null;
-            /** Dossier Note */
+            /**
+             * Dossier Note
+             * @description What the dossier is, or why it is not available to you.
+             */
             dossier_note: string;
+            /** @description The newest sealed report; null when none was sealed yet. */
             last_sealed: components["schemas"]["SealedReportView"] | null;
+            /** @description The project's ledger state. */
             ledger: components["schemas"]["ReportLedgerSummary"];
         };
-        /** ReportLedgerSummary */
+        /**
+         * ReportLedgerSummary
+         * @description A project's ledger state, checked when the list was built.
+         */
         ReportLedgerSummary: {
             /**
              * Status
+             * @description `verified`, `failed`, `legacy_unverifiable` or `empty`.
              * @enum {string}
              */
             status: "empty" | "verified" | "failed" | "legacy_unverifiable";
-            /** Message */
+            /**
+             * Message
+             * @description The check's result in one sentence.
+             */
             message: string;
-            /** Record Count */
+            /**
+             * Record Count
+             * @description Chained records checked.
+             */
             record_count: number;
-            /** Ledger Root */
+            /**
+             * Ledger Root
+             * @description One hash over the whole chain.
+             */
             ledger_root: string | null;
-            /** Head Record Id */
+            /**
+             * Head Record Id
+             * @description Id of the newest chained record.
+             */
             head_record_id: string | null;
-            /** Verified At */
+            /**
+             * Verified At
+             * @description When the check ran (ISO 8601, UTC).
+             */
             verified_at: string;
         };
         /**
@@ -5103,29 +5961,60 @@ export interface components {
              */
             reported_by: string;
         };
-        /** ReportsView */
+        /**
+         * ReportsView
+         * @description Reports an organization can download, one entry per project it can see.
+         */
         ReportsView: {
-            /** Organization Slug */
+            /**
+             * Organization Slug
+             * @description The organization listed.
+             */
             organization_slug: string;
-            /** Reports */
+            /**
+             * Reports
+             * @description One entry per project owned or granted.
+             */
             reports: components["schemas"]["ReportEntry"][];
         };
-        /** ReproducibilityRequest */
+        /**
+         * ReproducibilityRequest
+         * @description Findings from a re-run, to compare with a record's stored findings.
+         */
         ReproducibilityRequest: {
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The record whose findings to compare with.
+             */
             record_id: string;
-            /** Recomputed Findings */
+            /**
+             * Recomputed Findings
+             * @description The re-run's findings, keyed as in the record.
+             */
             recomputed_findings: {
                 [key: string]: unknown;
             };
         };
-        /** ReproducibilityResult */
+        /**
+         * ReproducibilityResult
+         * @description Whether a re-run reproduced a record's findings.
+         */
         ReproducibilityResult: {
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The record compared with.
+             */
             record_id: string;
-            /** Reproducibility Verified */
+            /**
+             * Reproducibility Verified
+             * @description True when every finding present in both is identical (numbers within 1e-6) and at least
+             *     one is shared.
+             */
             reproducibility_verified: boolean;
-            /** Message */
+            /**
+             * Message
+             * @description The result in one sentence.
+             */
             message: string;
         };
         /**
@@ -5527,19 +6416,40 @@ export interface components {
              */
             n_estimator_fits: number;
         };
-        /** SealedReportView */
+        /**
+         * SealedReportView
+         * @description The newest report sealed in a project's ledger.
+         */
         SealedReportView: {
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The sealing record.
+             */
             record_id: string;
-            /** Sequence */
+            /**
+             * Sequence
+             * @description Its position in the chain.
+             */
             sequence: number | null;
-            /** Timestamp */
+            /**
+             * Timestamp
+             * @description When the report was sealed (ISO 8601, UTC).
+             */
             timestamp: string;
-            /** Report Kind */
+            /**
+             * Report Kind
+             * @description What kind of report was sealed, e.g. the technical dossier.
+             */
             report_kind: string;
-            /** Report Sha256 */
+            /**
+             * Report Sha256
+             * @description SHA-256 of the sealed file.
+             */
             report_sha256: string | null;
-            /** Size Bytes */
+            /**
+             * Size Bytes
+             * @description Size of the sealed file in bytes.
+             */
             size_bytes: number | null;
         };
         /**
@@ -5602,11 +6512,20 @@ export interface components {
              */
             elapsed_ms: number | null;
         };
-        /** StoredBundleView */
+        /**
+         * StoredBundleView
+         * @description One evidence file the ingestion stored.
+         */
         StoredBundleView: {
-            /** File */
+            /**
+             * File
+             * @description File name in the project's evidence cache.
+             */
             file: string;
-            /** Sha256 */
+            /**
+             * Sha256
+             * @description SHA-256 of the file as stored.
+             */
             sha256: string;
         };
         /**
@@ -6000,7 +6919,10 @@ export interface components {
          * @description Multipart fields of a report check (a named model keeps the OpenAPI name plain).
          */
         VerifyReportForm: {
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The `report.sealed` record to check the file against.
+             */
             record_id: string;
             /**
              * File
@@ -6008,13 +6930,25 @@ export interface components {
              */
             file: string;
         };
-        /** VerifyReportResult */
+        /**
+         * VerifyReportResult
+         * @description Whether a file is byte for byte the report a record sealed.
+         */
         VerifyReportResult: {
-            /** Verified */
+            /**
+             * Verified
+             * @description True only when the file matches and the ledger is intact.
+             */
             verified: boolean;
-            /** Message */
+            /**
+             * Message
+             * @description The result in one sentence.
+             */
             message: string;
-            /** Record Id */
+            /**
+             * Record Id
+             * @description The record checked against.
+             */
             record_id: string;
         };
         /**
@@ -9006,6 +9940,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Document id, as listed by `GET /projects/{project_id}/documents`. */
                 doc_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -9085,6 +10020,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Document id, as listed by `GET /projects/{project_id}/documents`. */
                 doc_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -9163,6 +10099,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Document id, as listed by `GET /projects/{project_id}/documents`. */
                 doc_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -9370,6 +10307,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Claim id, as listed by `GET /projects/{project_id}/claims`. */
                 claim_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -9437,6 +10375,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Claim id, as listed by `GET /projects/{project_id}/claims`. */
                 claim_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -9921,6 +10860,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Ingestion request id, as returned when it was requested or listed. */
                 ingestion_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -9999,6 +10939,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Ingestion request id, as returned when it was requested or listed. */
                 ingestion_id: string;
                 /** @description Project id or slug. */
                 project_id: string;
@@ -10145,6 +11086,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Evidence source id, as listed by `GET /evidence-registry`. */
                 source_id: string;
             };
             cookie?: never;
@@ -10176,6 +11118,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Evidence source id, as listed by `GET /evidence-registry`. */
                 source_id: string;
             };
             cookie?: never;
@@ -10360,6 +11303,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description No active organization chosen. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
     };
     intelligence_status_intelligence_status_get: {
@@ -10380,6 +11341,24 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description No active organization chosen. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };
@@ -10474,6 +11453,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description No active organization chosen. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
         };
     };
     get_benchmarks_benchmarks_get: {
@@ -10494,6 +11491,24 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description No active organization chosen. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
         };

@@ -245,6 +245,10 @@ PARAMETER_DESCRIPTIONS: dict[str, str] = {
     "y": "Tile row.",
     "limit": "Most items to return on one page.",
     "data_mode": "Only runs on `simulated` or `observed` data.",
+    "doc_id": "Document id, as listed by `GET /projects/{project_id}/documents`.",
+    "claim_id": "Claim id, as listed by `GET /projects/{project_id}/claims`.",
+    "ingestion_id": "Ingestion request id, as returned when it was requested or listed.",
+    "source_id": "Evidence source id, as listed by `GET /evidence-registry`.",
 }
 """One meaning per path or query parameter name, wherever it appears. Fills blanks only."""
 

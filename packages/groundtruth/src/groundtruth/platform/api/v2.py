@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,7 @@ from groundtruth.claims.verification_engine import (
     verify_project_claims,
 )
 from groundtruth.engine import run_independent_benchmark_suite
+from groundtruth.platform.api.errors import ApiErrorBody
 from groundtruth.platform.api.rate_limiting import RateLimiter
 from groundtruth.platform.auth.authz import (
     AccessContext,
@@ -46,6 +47,11 @@ from groundtruth.platform.store.models import ProjectRow
 
 router = APIRouter(tags=["v2-intelligence-evidence"])
 
+_SIGNED_IN: dict[int | str, dict[str, Any]] = {
+    401: {"model": ApiErrorBody, "description": "Not signed in."},
+    409: {"model": ApiErrorBody, "description": "No active organization chosen."},
+}
+
 
 # ---------------------------------------------------------------------------
 # 1. Evidence Registry
@@ -55,25 +61,43 @@ router = APIRouter(tags=["v2-intelligence-evidence"])
 class EvidenceSourceResponse(BaseModel):
     """Truthful classification of one dataset. Public reference metadata only (no tenant data)."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
     source_id: str
+    """The source's identifier."""
     title: str
+    """The dataset's name."""
     provider: str
+    """Who publishes it."""
     source_url: str
+    """Where the dataset is published."""
     dataset_identifier: str
+    """The publisher's identifier, or the local path, of the dataset."""
     version: str
+    """Dataset version."""
     license: str
+    """The dataset's licence."""
     permitted_usage: str
+    """What the licence allows."""
     modality: str
+    """Kind of data, e.g. `optical_surface_reflectance`, `gridded_meteorology`,
+    `synthetic_benchmark`."""
     spatial_coverage: str
+    """Area the dataset covers."""
     temporal_coverage_start: str
+    """Start of the period the dataset covers."""
     temporal_coverage_end: str
+    """End of the period the dataset covers."""
     spatial_resolution: str
+    """Ground size of one cell or pixel."""
     temporal_resolution: str
+    """Time between observations."""
     acquisition_date: str | None = None
+    """When the data held locally was acquired, when known."""
     retrieval_timestamp: str | None = Field(
         default=None, description="Null when the dataset was never retrieved."
     )
     processing_history: list[dict[str, Any]]
+    """Each transformation applied to the raw data: step name, algorithm, parameters, output."""
     data_quality_score: float | None = Field(
         default=None, description="Null unless measured from retrieved data."
     )
@@ -81,51 +105,83 @@ class EvidenceSourceResponse(BaseModel):
         default=None, description="Null unless measured from retrieved data."
     )
     missingness_summary: str
+    """What is missing from the data held, in plain language."""
     content_hash: str | None = Field(
         default=None, description="sha256 of a real local artefact; null otherwise."
     )
     lifecycle: str
+    """`discovered`, `accessible`, `integrated`, `validated` or `quarantined`."""
     is_operational_integration: bool = Field(
         description="True only with a validated automated ingestion path."
     )
     sutva_compliant: bool
+    """Whether the source suits the causal design's no-interference assumption (SUTVA)."""
     quarantine_reason: str | None = None
+    """Why the source is quarantined; null otherwise."""
     notes: str = ""
+    """Anything else a user of the source should know."""
     ingestion_mode: str = Field(
         description="automated_operational | manual_staging | curated_vector | "
         "accessible_unvalidated | scaffolded | quarantined | synthetic_simulated"
     )
     validation_status: str = Field(description="validated | unvalidated | failed | not_applicable")
     validation_evidence: str = "none"
+    """What the validation rests on; `none` when not validated."""
     blocked_for_production_analysis: bool = True
+    """True when the source may not feed a production analysis."""
     blocked_reason: str | None = None
+    """Why it is blocked."""
     quality_measured: bool = False
+    """Whether any quality figure was computed from retrieved data."""
     quality_note: str = ""
+    """How quality was measured, or why it was not."""
     retrieval_status: str = "not_retrieved"
+    """`retrieved` or `not_retrieved`."""
     retrieval_provenance: str | None = None
+    """How the retrieved data was obtained."""
     content_hash_scope: str | None = None
+    """Which file `content_hash` is computed over."""
     retrieved_temporal_coverage: str | None = None
+    """The period actually retrieved, which may be shorter than the dataset's."""
     local_artifact_paths: list[str] = Field(default_factory=list)
+    """Repository paths of the local files declared for this source."""
     artifacts_present: bool | None = None
+    """Whether those files exist on this server; null when none are declared."""
 
 
 class EvidenceRegistryResponse(BaseModel):
+    """Every registered dataset, with counts by lifecycle and use."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     total_registered: int
+    """Sources registered."""
     discovered: int
+    """Sources in the `discovered` lifecycle state."""
     accessible: int
+    """Sources in the `accessible` state."""
     integrated: int
+    """Sources in the `integrated` state."""
     validated: int
+    """Sources in the `validated` state."""
     quarantined: int
+    """Sources in the `quarantined` state."""
     operational_count: int
+    """Sources with a validated automated ingestion path."""
     usable_for_production_count: int = 0
+    """Sources not blocked for production analysis."""
     blocked_count: int = 0
+    """Sources blocked for production analysis."""
     synthetic_count: int = 0
+    """Simulated sources."""
     ingestion_mode_counts: dict[str, int] = Field(default_factory=dict)
+    """Sources per ingestion mode."""
     average_completeness: float | None = Field(
         default=None, description="Mean over sources with measured completeness; null if none."
     )
     completeness_measured_count: int = 0
+    """Sources whose completeness was measured."""
     sources: list[EvidenceSourceResponse]
+    """The sources listed, after any filter."""
 
 
 @router.get(
@@ -144,6 +200,10 @@ def list_evidence_sources(
         default=False, description="Filter to operational integrations only"
     ),
 ) -> EvidenceRegistryResponse:
+    """Every dataset the platform knows of, each with an honest classification: whether it was
+    retrieved, validated, or is blocked for production analysis and why. Counts cover the whole
+    registry; `sources` respects the filters. Public reference metadata, so no sign-in is
+    needed."""
     # Public reference metadata only: no tenant/project/user data is held in the registry,
     # so these endpoints are intentionally unauthenticated (documented, tested).
     registry = get_global_evidence_registry()
@@ -178,6 +238,8 @@ def list_evidence_sources(
     summary="Get single evidence source (v1)",
 )
 def get_evidence_source(source_id: str) -> EvidenceSourceResponse:
+    """One registered dataset with its full classification. An unknown id is 404. Public
+    reference metadata, so no sign-in is needed."""
     registry = get_global_evidence_registry()
     source = registry.get_source(source_id)
     if not source:
@@ -191,6 +253,8 @@ def get_evidence_source(source_id: str) -> EvidenceSourceResponse:
 
 
 class ClaimVerificationRequest(BaseModel):
+    """A project to verify claims for, optionally with claims to verify instead of its own."""
+
     project_id: str = Field(default="kariba-redd", description="Project UUID or slug")
     custom_claims: list[dict[str, Any]] | None = Field(
         default=None, description="Optional custom claim list"
@@ -235,6 +299,9 @@ def _portfolio_for(
     "/api/v1/claims/structured/{project_id}", summary="Get structured claim verifications (v1)"
 )
 def get_structured_claims(request: Request, access: ClaimsReader) -> dict[str, Any]:
+    """The project's promoted claims, each matched against the evidence on file, with what
+    information is missing and the next steps. Only the seeded Kariba case shows its
+    demonstration suite, which is labelled simulated. Any access level may read."""
     from groundtruth.platform.projects import claims_service
 
     # Claims a person promoted (never auto-created) are matched against the evidence on file.
@@ -252,6 +319,9 @@ def get_structured_claims(request: Request, access: ClaimsReader) -> dict[str, A
 def verify_claims_structured(
     req: ClaimVerificationRequest, request: Request, ctx: Context
 ) -> dict[str, Any]:
+    """Verifies the claims sent in `custom_claims` (or the project's own) against the evidence
+    on file for a project you can see. Invalid claims are 422."""
+
     def lookup(db: Session) -> ProjectRow | None:
         return db.execute(
             select(ProjectRow).where(
@@ -269,6 +339,8 @@ def verify_claims_structured(
 
 
 class IntelligenceQueryRequest(BaseModel):
+    """A question for the language-model assistant about one project."""
+
     query: str = Field(min_length=3, max_length=1000, description="Intelligence inquiry topic")
     mode: IntelligenceMode = Field(
         default=IntelligenceMode.CSR_DUE_DILIGENCE, description="Research mode"
@@ -299,13 +371,17 @@ def _intelligence_project(request: Request, ctx: AccessContext, project_ref: str
     "/intelligence/status",
     summary="Whether the Groq intelligence provider is configured (no secrets)",
     dependencies=[Depends(get_access_context)],
+    responses=_SIGNED_IN,
 )
 @router.get(
     "/api/v1/intelligence/status",
     summary="Whether the Groq intelligence provider is configured (v1)",
     dependencies=[Depends(get_access_context)],
+    responses=_SIGNED_IN,
 )
 def intelligence_status() -> dict[str, Any]:
+    """Whether the assistant can answer: `status` (`configured` or `unavailable`), the reason
+    when it cannot, the provider and the model. Never returns the key."""
     return get_global_intelligence_service().status()
 
 
@@ -322,6 +398,9 @@ def intelligence_status() -> dict[str, Any]:
 def research_intelligence(
     req: IntelligenceQueryRequest, request: Request, ctx: Context
 ) -> dict[str, Any]:
+    """Answers a question about one project you can see, from that project's own records only
+    (document names and statuses, never their contents). The model narrates; it computes no
+    figures. At most 10 questions a minute (429)."""
     from groundtruth.platform.config import get_settings
     from groundtruth.platform.intelligence.context import build_project_context
     from groundtruth.platform.projects import documents as project_documents
@@ -357,9 +436,15 @@ def research_intelligence(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/benchmarks", summary="Run and return independent validation benchmark suite")
 @router.get(
-    "/api/v1/benchmarks", summary="Run and return independent validation benchmark suite (v1)"
+    "/benchmarks",
+    summary="Run and return independent validation benchmark suite",
+    responses=_SIGNED_IN,
+)
+@router.get(
+    "/api/v1/benchmarks",
+    summary="Run and return independent validation benchmark suite (v1)",
+    responses=_SIGNED_IN,
 )
 def get_benchmarks(ctx: Context) -> dict[str, Any]:
     """Runs a compute suite, so it needs a signed-in user (it was previously open to anyone)."""

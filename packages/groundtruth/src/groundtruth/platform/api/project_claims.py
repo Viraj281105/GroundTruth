@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from groundtruth.claims.evidence_match import CHECKABLE_KINDS, KIND_LABELS, ClaimOutcome, kind_note
 from groundtruth.platform.api.errors import ApiErrorBody
@@ -51,6 +51,8 @@ NOTE = (
 class ClaimCreate(BaseModel):
     """Promote a statement from a document (document_id + start + end) or type one (statement_text)."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
     document_id: str | None = Field(default=None, description="The source document.")
     start: int | None = Field(
         default=None, description="Start of the statement in the document text."
@@ -61,80 +63,147 @@ class ClaimCreate(BaseModel):
     )
     kind: str | None = Field(default=None, description="Claim type; defaults to the extracted one.")
     value: float | None = None
+    """The claimed figure; defaults to the extracted one."""
     unit: str | None = None
+    """Unit of `value`; defaults to the extracted one."""
     period: str | None = None
+    """Time period the claim covers; defaults to the extracted one."""
 
 
 class ClaimPatch(BaseModel):
     """Corrections. Only the fields sent change; the original extraction is never altered."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
     statement_text: str | None = None
+    """Corrected wording of the claim."""
     kind: str | None = None
+    """Corrected claim type, one of the kinds `GET .../claims` lists."""
     value: float | None = None
+    """Corrected claimed figure."""
     unit: str | None = None
+    """Corrected unit of `value`."""
     period: str | None = None
+    """Corrected time period."""
 
 
 class ClaimSourceView(BaseModel):
+    """Where a claim came from, and the claim as it is now tested."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     project_claim_id: str
+    """The claim's id."""
     document_id: str | None
+    """The source document; null for a typed claim."""
     document_name: str | None
+    """File name of the source document."""
     document_sha256: str | None
+    """SHA-256 of the source document when the claim was promoted."""
     start: int | None
+    """Start of the statement in the document text."""
     end: int | None
+    """End of the statement in the document text."""
     original_text: str = Field(description="Exactly what the document said. Never edited.")
     original_kind: str | None
+    """Claim type as first extracted."""
     original_value: float | None
+    """Figure as first extracted."""
     original_unit: str | None
+    """Unit as first extracted."""
     original_period: str | None
+    """Period as first extracted."""
     statement_text: str
+    """The wording now tested, after any correction."""
     kind: str
+    """The claim type now tested."""
     value: float | None
+    """The figure now tested."""
     unit: str | None
+    """Unit of `value`."""
     period: str | None
+    """The period now tested."""
     edited: bool = Field(description="True when the tested claim differs from what was extracted.")
     created_at: str | None
+    """When the claim was promoted (ISO 8601, UTC)."""
     updated_at: str | None
+    """When the claim was last corrected (ISO 8601, UTC)."""
 
 
 class ClaimOutcomeView(BaseModel):
+    """How a claim compares with the evidence on file. An outcome is not a finding about anyone."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     status: Outcome
+    """`SUPPORTED`, `PARTIALLY_SUPPORTED`, `CONTRADICTED` or `UNVERIFIED` (evidence missing or
+    unable to establish the claim; not the same as false)."""
     headline: str
+    """One plain sentence stating the outcome."""
     reasons: list[str]
+    """Why this outcome, and (for `UNVERIFIED`) why the claim cannot be established."""
     supporting: list[str]
+    """Evidence that agrees with the claim."""
     contradicting: list[str]
+    """Evidence that disagrees with the claim."""
     required_evidence: list[str]
+    """What evidence would be needed to test the claim."""
     available_evidence: list[str]
+    """Which of that evidence is on file."""
     missing_evidence: list[str]
+    """Which of that evidence is missing."""
     limitations: list[str]
+    """What the comparison cannot show."""
     observed_value: float | None
+    """The value the evidence gives, when there is one."""
     observed_unit: str | None
+    """Unit of `observed_value`."""
     discrepancy_percentage: float | None
+    """(claimed - observed) / observed x 100, when both are known."""
     methodology: str
+    """How the comparison was made."""
 
 
 class ClaimView(BaseModel):
+    """One claim, its source and how it compares with the evidence."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     id: str
+    """The claim's id."""
     kind_label: str
+    """Readable name of the claim type."""
     checkable: bool = Field(
         description="Whether the platform has any check for this kind of claim."
     )
     source: ClaimSourceView
+    """Where the claim came from, and its current wording."""
     outcome: ClaimOutcomeView
+    """How it compares with the evidence on file."""
 
 
 class KindView(BaseModel):
+    """A claim type a claim may have."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     kind: str
+    """The type's identifier."""
     label: str
+    """Its readable name."""
     checkable: bool
+    """Whether the platform has any check for it."""
     note: str
+    """What a check of this type can and cannot show."""
 
 
 class ClaimListView(BaseModel):
+    """The project's claims, and the claim types that exist."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     project_id: str
+    """The project listed."""
     claims: list[ClaimView]
+    """Every claim not withdrawn, each with its outcome."""
     kinds: list[KindView]
+    """Every claim type, for a form that adds or corrects claims."""
     note: str = NOTE
+    """How to read claims and outcomes. Show it with them."""
 
 
 def _outcome(o: ClaimOutcome) -> ClaimOutcomeView:
@@ -196,6 +265,8 @@ def _evaluate_one(db: Any, project_id: str, row: Any) -> ClaimView:
     responses=_ERRORS,
 )
 def list_claims(request: Request, access: Viewer) -> ClaimListView:
+    """Every claim of the project that has not been withdrawn, each compared afresh with the
+    evidence on file, plus the list of claim types. Any access level may list."""
     with resolve_sessions(request)() as db:
         project = db.get(ProjectRow, access.project.id)
         if project is None:
@@ -214,6 +285,10 @@ def list_claims(request: Request, access: Viewer) -> ClaimListView:
     responses=_ERRORS,
 )
 def create_claim(body: ClaimCreate, request: Request, access: Editor) -> ClaimView:
+    """Send `document_id`, `start` and `end` to promote a statement found in a document: the
+    document is read again and exactly what it says is recorded. Or send `statement_text` to add
+    a claim by hand. Either may correct the wording, type, value, unit or period. The new claim
+    is compared with the evidence at once. Needs edit access; a bad span or kind is 422."""
     payload = {
         "document_id": body.document_id,
         "start": body.start,
@@ -257,6 +332,8 @@ def create_claim(body: ClaimCreate, request: Request, access: Editor) -> ClaimVi
     responses=_ERRORS,
 )
 def edit_claim(claim_id: str, body: ClaimPatch, request: Request, access: Editor) -> ClaimView:
+    """Changes only the fields sent and compares the claim with the evidence again. What was
+    originally extracted is kept unchanged in `source.original_*`. Needs edit access."""
     patch = body.model_dump(exclude_unset=True)
     with resolve_sessions(request)() as db:
         row = svc.get_claim(db, access.project.id, claim_id)
@@ -286,6 +363,8 @@ def edit_claim(claim_id: str, body: ClaimPatch, request: Request, access: Editor
     responses=_ERRORS,
 )
 def withdraw_claim(claim_id: str, request: Request, access: Editor) -> Response:
+    """Removes the claim from the project's list. Its record and history stay in the database
+    and the audit log. Needs edit access; an already withdrawn claim is 404."""
     with resolve_sessions(request)() as db:
         row = svc.get_claim(db, access.project.id, claim_id)
         if row is None or row.withdrawn_at is not None:

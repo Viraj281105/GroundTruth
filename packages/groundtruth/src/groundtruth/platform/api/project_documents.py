@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, Request, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from groundtruth.platform.api.errors import ApiErrorBody
 from groundtruth.platform.api.project_schemas import DocumentSummary
@@ -55,42 +55,77 @@ class DocumentUploadForm(BaseModel):
 
 
 class DocumentView(DocumentSummary):
+    """One uploaded document with its project and processing details."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     project_id: str
+    """The project the document belongs to."""
     uploaded_by: str | None = None
+    """Id of the user who uploaded it, when known."""
     extracted_text_chars: int | None = None
+    """Characters of text read from the file; null when no text was read."""
     processing_note: str = docs.PROCESSING_NOTE
+    """What storing a document does and does not mean. Show it with the document."""
 
 
 class DocumentListView(BaseModel):
+    """The project's documents, with the upload limits."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     project_id: str
+    """The project listed."""
     documents: list[DocumentView]
+    """Every document not deleted, newest first."""
     counts: dict[str, int] = Field(description="Documents per status; absent statuses are 0.")
     max_bytes: int
+    """Largest file an upload accepts, in bytes."""
     allowed_extensions: list[str]
+    """File extensions an upload accepts, e.g. `.pdf`."""
 
 
 class ClaimCandidate(BaseModel):
+    """A statement found in a document's text. A text match only; never verified."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     kind: str
+    """Kind of statement, e.g. `area_hectares`, `carbon_tco2e`, `vegetation_index_change`."""
     value: float | None = None
+    """The figure stated, when there is one."""
     unit: str | None = None
+    """Unit of `value`, as written in the text."""
     start: int | None = None
+    """Offset of the first character of the statement in the extracted text."""
     end: int | None = None
+    """Offset just past the last character of the statement."""
     quote: str | None = None
+    """The statement, verbatim."""
     period: str | None = None
+    """The time period the statement refers to, when stated."""
     status: str | None = None
+    """`extracted`, `unsupported_by_available_evidence` or `overclaim`."""
     reason: str | None = None
+    """Why the statement got its status."""
     evidence_gap: str | None = None
+    """What evidence would be needed to test the statement, when it cannot be tested now."""
 
 
 class ExtractionView(BaseModel):
+    """Claim candidates read from one document's text."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     document_id: str
+    """The document read."""
     status: Literal["text_extracted"]
+    """Always `text_extracted`: other documents answer 409."""
     claims_count: int
+    """Number of candidates found."""
     candidates: list[ClaimCandidate]
+    """Each statement found, in text order."""
     verified: Literal[False] = Field(
         default=False, description="Candidates are text matches; none is verified."
     )
     note: str = docs.PROCESSING_NOTE
+    """What the candidates are and are not. Show it with them."""
 
 
 def _view(row: Any) -> DocumentView:
@@ -172,6 +207,8 @@ def upload_document(
     responses=_ERRORS,
 )
 def list_documents(request: Request, access: Viewer) -> DocumentListView:
+    """Every document of the project that has not been deleted, each with how far processing
+    went (`status`), plus counts per status and the upload limits. Any access level may list."""
     with resolve_sessions(request)() as db:
         rows = docs.list_documents(db, access.project.id)
         return DocumentListView(
@@ -193,6 +230,9 @@ def list_documents(request: Request, access: Viewer) -> DocumentListView:
     },
 )
 def download_document(doc_id: str, request: Request, access: Viewer) -> Response:
+    """The file exactly as uploaded, with its original name and its SHA-256 in
+    `X-GroundTruth-SHA256`. The stored copy is checked against the recorded checksum first; a
+    mismatch is 409 `conflict` and nothing is sent. Every download is written to the audit log."""
     with resolve_sessions(request)() as db:
         row = docs.get_document(db, access.project.id, doc_id)
         if row is None:
@@ -284,6 +324,8 @@ def document_extraction(doc_id: str, request: Request, access: Viewer) -> Extrac
     responses=_ERRORS,
 )
 def delete_document(doc_id: str, request: Request, access: Editor) -> Response:
+    """Marks the document deleted and removes the stored file. The database record and the
+    audit log entry remain. Needs edit access to the project."""
     with resolve_sessions(request)() as db:
         row = docs.get_document(db, access.project.id, doc_id)
         if row is None:

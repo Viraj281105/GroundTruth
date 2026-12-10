@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from groundtruth.platform.api.errors import ApiErrorBody
 from groundtruth.platform.api.scope import audit
@@ -63,90 +63,166 @@ LIMITATIONS = (
 
 
 class LedgerRecordView(BaseModel):
+    """One ledger record."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     record_id: str
+    """The record's id."""
     sequence: int | None
+    """Position in the project's chain; null for a legacy record written before chaining."""
     record_kind: str
+    """`assessment`, `report.sealed` or `observation.ingested`."""
     timestamp: str
+    """When the record was written (ISO 8601, UTC)."""
     git_commit_sha: str
+    """Commit of the code that wrote the record."""
     merkle_root_hash: str
+    """Hash of the record's content, chained to the previous record's."""
     prev_root_hash: str | None
+    """`merkle_root_hash` of the previous record; null for the first."""
     report_version: str
+    """Version of the content recorded."""
     report_sha256: str | None = Field(
         default=None, description="SHA-256 of the sealed report file, for report records."
     )
 
 
 class LedgerFailureView(BaseModel):
+    """One place where the ledger no longer matches what was written."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     record_id: str | None
+    """The record that failed, when one can be named."""
     sequence: int | None
+    """Its position in the chain."""
     reason: str
+    """What did not match."""
 
 
 class LedgerView(BaseModel):
+    """A project's audit ledger, recomputed and checked on this read."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     project_id: str
+    """The project."""
     status: LedgerStatus
+    """`verified` (chain intact), `failed` (altered), `legacy_unverifiable` (only records written
+    before chaining) or `empty`. Always the result of this check, never a stored flag."""
     message: str
+    """The check's result in one sentence."""
     record_count: int
+    """Chained records checked."""
     legacy_record_count: int
+    """Records written before chaining, which cannot be checked."""
     head_sequence: int | None
+    """Sequence number of the newest chained record."""
     head_record_id: str | None
+    """Id of the newest chained record."""
     ledger_root: str | None
+    """One hash over the whole chain; changes if any record changes."""
     verified_at: str
+    """When this check ran (ISO 8601, UTC)."""
     durable: bool = Field(description="True when records are stored in the database.")
     failures: list[LedgerFailureView]
+    """Every mismatch found; empty when the chain is intact."""
     records: list[LedgerRecordView]
+    """Every record, oldest first."""
     limitations: str = LIMITATIONS
+    """What the ledger can and cannot prove. Show it with the status."""
 
 
 class VerifyReportForm(BaseModel):
     """Multipart fields of a report check (a named model keeps the OpenAPI name plain)."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
     record_id: str = Field(min_length=1, max_length=128)
+    """The `report.sealed` record to check the file against."""
     file: UploadFile = Field(description="The report file to check (the ZIP you were given).")
 
 
 class VerifyReportResult(BaseModel):
+    """Whether a file is byte for byte the report a record sealed."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     verified: bool
+    """True only when the file matches and the ledger is intact."""
     message: str
+    """The result in one sentence."""
     record_id: str
+    """The record checked against."""
 
 
 class SealedReportView(BaseModel):
+    """The newest report sealed in a project's ledger."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     record_id: str
+    """The sealing record."""
     sequence: int | None
+    """Its position in the chain."""
     timestamp: str
+    """When the report was sealed (ISO 8601, UTC)."""
     report_kind: str
+    """What kind of report was sealed, e.g. the technical dossier."""
     report_sha256: str | None
+    """SHA-256 of the sealed file."""
     size_bytes: int | None
+    """Size of the sealed file in bytes."""
 
 
 class ReportLedgerSummary(BaseModel):
+    """A project's ledger state, checked when the list was built."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     status: LedgerStatus
+    """`verified`, `failed`, `legacy_unverifiable` or `empty`."""
     message: str
+    """The check's result in one sentence."""
     record_count: int
+    """Chained records checked."""
     ledger_root: str | None
+    """One hash over the whole chain."""
     head_record_id: str | None
+    """Id of the newest chained record."""
     verified_at: str
+    """When the check ran (ISO 8601, UTC)."""
 
 
 class ReportEntry(BaseModel):
+    """What one project offers for download, and its ledger state."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     project_id: str
+    """The project's id."""
     project_slug: str
+    """The project's slug."""
     project_name: str
+    """The project's name."""
     data_mode: str
+    """Whether the project's data is observed or simulated."""
     access_level: str
+    """Your access level to the project."""
     dossier_available: bool = Field(
         description="True when the caller's access level may download the technical dossier."
     )
     dossier_path: str | None
+    """API path that exports the dossier; null when you may not download it."""
     dossier_note: str
+    """What the dossier is, or why it is not available to you."""
     last_sealed: SealedReportView | None
+    """The newest sealed report; null when none was sealed yet."""
     ledger: ReportLedgerSummary
+    """The project's ledger state."""
 
 
 class ReportsView(BaseModel):
+    """Reports an organization can download, one entry per project it can see."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     organization_slug: str
+    """The organization listed."""
     reports: list[ReportEntry]
+    """One entry per project owned or granted."""
 
 
 def _record_view(rec: AuditRecord) -> LedgerRecordView:
@@ -178,6 +254,9 @@ def _failures(result: LedgerVerification) -> list[LedgerFailureView]:
     responses=_ERRORS,
 )
 def get_project_ledger(request: Request, access: Reader) -> LedgerView:
+    """Every record of the project's ledger, and the result of recomputing each record from its
+    stored content and checking the chain. `status` is always this check's result. The ledger
+    detects alteration, deletion and reordering; it is not externally timestamped or signed."""
     ledger = ledger_for(request)
     project_id = access.project.id
     result = ledger.verify_project(project_id)
@@ -237,6 +316,10 @@ async def verify_report(
     access: Reader,
     form: Annotated[VerifyReportForm, Form()],
 ) -> VerifyReportResult:
+    """Upload a report (at most 25 MB, else 413) and the id of the record that sealed it. The
+    answer says whether the file is byte for byte what was sealed and whether the ledger is still
+    intact. A record of another project is reported exactly like a missing one. Each check is
+    written to the audit log."""
     record_id, file = form.record_id, form.file
     ledger = ledger_for(request)
     rec = ledger.get_record_by_id(record_id)
@@ -261,14 +344,26 @@ async def verify_report(
 
 
 class ReproducibilityRequest(BaseModel):
+    """Findings from a re-run, to compare with a record's stored findings."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     record_id: str = Field(min_length=1, max_length=128)
+    """The record whose findings to compare with."""
     recomputed_findings: dict[str, Any]
+    """The re-run's findings, keyed as in the record."""
 
 
 class ReproducibilityResult(BaseModel):
+    """Whether a re-run reproduced a record's findings."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
     record_id: str
+    """The record compared with."""
     reproducibility_verified: bool
+    """True when every finding present in both is identical (numbers within 1e-6) and at least
+    one is shared."""
     message: str
+    """The result in one sentence."""
 
 
 @router.post(
@@ -280,6 +375,9 @@ class ReproducibilityResult(BaseModel):
 def verify_reproducibility(
     body: ReproducibilityRequest, request: Request, access: Reader
 ) -> ReproducibilityResult:
+    """Compares findings from a re-run with those a ledger record stored. Only keys present in
+    both are compared, and at least one must be; numbers match within 1e-6. A record of another
+    project is reported exactly like a missing one."""
     ledger = ledger_for(request)
     rec = ledger.get_record_by_id(body.record_id)
     if rec is None or rec.project_id != access.project.id:
@@ -307,6 +405,9 @@ def verify_reproducibility(
     responses={**_ERRORS, 503: {"model": ApiErrorBody, "description": "No database."}},
 )
 def list_reports(slug: str, request: Request, ctx: Viewer) -> ReportsView:
+    """One entry per project your organization owns or has been granted: whether your access
+    level may download the technical dossier, the newest sealed report, and the ledger state
+    checked now. Nothing is listed that does not exist."""
     ledger = ledger_for(request)
     entries: list[ReportEntry] = []
     with resolve_sessions(request)() as db:

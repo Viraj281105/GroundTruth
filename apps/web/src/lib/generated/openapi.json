@@ -3834,6 +3834,7 @@
           "project-documents"
         ],
         "summary": "Documents uploaded to the project, with processing status",
+        "description": "Every document of the project that has not been deleted, each with how far processing\nwent (`status`), plus counts per status and the upload limits. Any access level may list.",
         "operationId": "list_documents_projects__project_id__documents_get",
         "parameters": [
           {
@@ -3917,6 +3918,7 @@
           "project-documents"
         ],
         "summary": "The original uploaded bytes",
+        "description": "The file exactly as uploaded, with its original name and its SHA-256 in\n`X-GroundTruth-SHA256`. The stored copy is checked against the recorded checksum first; a\nmismatch is 409 `conflict` and nothing is sent. Every download is written to the audit log.",
         "operationId": "download_document_projects__project_id__documents__doc_id__download_get",
         "parameters": [
           {
@@ -3926,7 +3928,8 @@
             "schema": {
               "type": "string",
               "title": "Doc Id"
-            }
+            },
+            "description": "Document id, as listed by `GET /projects/{project_id}/documents`."
           },
           {
             "name": "project_id",
@@ -4032,7 +4035,8 @@
             "schema": {
               "type": "string",
               "title": "Doc Id"
-            }
+            },
+            "description": "Document id, as listed by `GET /projects/{project_id}/documents`."
           },
           {
             "name": "project_id",
@@ -4125,6 +4129,7 @@
           "project-documents"
         ],
         "summary": "Soft-delete a document (the record and audit trail remain)",
+        "description": "Marks the document deleted and removes the stored file. The database record and the\naudit log entry remain. Needs edit access to the project.",
         "operationId": "delete_document_projects__project_id__documents__doc_id__delete",
         "parameters": [
           {
@@ -4134,7 +4139,8 @@
             "schema": {
               "type": "string",
               "title": "Doc Id"
-            }
+            },
+            "description": "Document id, as listed by `GET /projects/{project_id}/documents`."
           },
           {
             "name": "project_id",
@@ -4210,6 +4216,7 @@
           "project-claims"
         ],
         "summary": "Claims promoted for this project, each matched against the evidence on file",
+        "description": "Every claim of the project that has not been withdrawn, each compared afresh with the\nevidence on file, plus the list of claim types. Any access level may list.",
         "operationId": "list_claims_projects__project_id__claims_get",
         "parameters": [
           {
@@ -4291,6 +4298,7 @@
           "project-claims"
         ],
         "summary": "Promote a statement from a document, or add a claim, for verification",
+        "description": "Send `document_id`, `start` and `end` to promote a statement found in a document: the\ndocument is read again and exactly what it says is recorded. Or send `statement_text` to add\na claim by hand. Either may correct the wording, type, value, unit or period. The new claim\nis compared with the evidence at once. Needs edit access; a bad span or kind is 422.",
         "operationId": "create_claim_projects__project_id__claims_post",
         "parameters": [
           {
@@ -4384,6 +4392,7 @@
           "project-claims"
         ],
         "summary": "Correct a claim's wording, type, value, unit or period",
+        "description": "Changes only the fields sent and compares the claim with the evidence again. What was\noriginally extracted is kept unchanged in `source.original_*`. Needs edit access.",
         "operationId": "edit_claim_projects__project_id__claims__claim_id__patch",
         "parameters": [
           {
@@ -4393,7 +4402,8 @@
             "schema": {
               "type": "string",
               "title": "Claim Id"
-            }
+            },
+            "description": "Claim id, as listed by `GET /projects/{project_id}/claims`."
           },
           {
             "name": "project_id",
@@ -4484,6 +4494,7 @@
           "project-claims"
         ],
         "summary": "Withdraw a claim (the record and its history remain)",
+        "description": "Removes the claim from the project's list. Its record and history stay in the database\nand the audit log. Needs edit access; an already withdrawn claim is 404.",
         "operationId": "withdraw_claim_projects__project_id__claims__claim_id__delete",
         "parameters": [
           {
@@ -4493,7 +4504,8 @@
             "schema": {
               "type": "string",
               "title": "Claim Id"
-            }
+            },
+            "description": "Claim id, as listed by `GET /projects/{project_id}/claims`."
           },
           {
             "name": "project_id",
@@ -4569,6 +4581,7 @@
           "audit-ledger"
         ],
         "summary": "The project's audit ledger, verified on read",
+        "description": "Every record of the project's ledger, and the result of recomputing each record from its\nstored content and checking the chain. `status` is always this check's result. The ledger\ndetects alteration, deletion and reordering; it is not externally timestamped or signed.",
         "operationId": "get_project_ledger_projects__project_id__ledger_get",
         "parameters": [
           {
@@ -4642,6 +4655,7 @@
           "audit-ledger"
         ],
         "summary": "Check that a file is exactly the report a ledger record sealed",
+        "description": "Upload a report (at most 25 MB, else 413) and the id of the record that sealed it. The\nanswer says whether the file is byte for byte what was sealed and whether the ledger is still\nintact. A record of another project is reported exactly like a missing one. Each check is\nwritten to the audit log.",
         "operationId": "verify_report_projects__project_id__ledger_verify_report_post",
         "parameters": [
           {
@@ -4725,6 +4739,7 @@
           "audit-ledger"
         ],
         "summary": "Compare re-run findings with the findings a ledger record stored",
+        "description": "Compares findings from a re-run with those a ledger record stored. Only keys present in\nboth are compared, and at least one must be; numbers match within 1e-6. A record of another\nproject is reported exactly like a missing one.",
         "operationId": "verify_reproducibility_projects__project_id__ledger_verify_reproducibility_post",
         "parameters": [
           {
@@ -4808,6 +4823,7 @@
           "audit-ledger"
         ],
         "summary": "Reports the organization can download, with their real ledger state",
+        "description": "One entry per project your organization owns or has been granted: whether your access\nlevel may download the technical dossier, the newest sealed report, and the ledger state\nchecked now. Nothing is listed that does not exist.",
         "operationId": "list_reports_orgs__slug__reports_get",
         "parameters": [
           {
@@ -4891,6 +4907,7 @@
           "project-observations"
         ],
         "summary": "Observation ingestion requests for a project, newest first",
+        "description": "The project's 20 newest ingestion requests, each as the worker last recorded it, whether\none is active, and the limits a new request is checked against. Any access level may list.",
         "operationId": "list_ingestions_projects__project_id__observations_ingestions_get",
         "parameters": [
           {
@@ -4982,6 +4999,7 @@
           "project-observations"
         ],
         "summary": "Request satellite observations for the project boundary",
+        "description": "Validates the request against the project's own boundary and the limits, then queues it\nfor the worker (202). Nothing is fetched here. One request per project may be active at a\ntime (409 otherwise); 503 when this deployment has ingestion switched off. Needs edit\naccess.",
         "operationId": "request_ingestion_projects__project_id__observations_ingestions_post",
         "parameters": [
           {
@@ -5085,6 +5103,7 @@
           "project-observations"
         ],
         "summary": "One ingestion request",
+        "description": "One request as the worker last recorded it, with its result once finished. A request of\nanother project is reported exactly like a missing one (404).",
         "operationId": "get_ingestion_projects__project_id__observations_ingestions__ingestion_id__get",
         "parameters": [
           {
@@ -5094,7 +5113,8 @@
             "schema": {
               "type": "string",
               "title": "Ingestion Id"
-            }
+            },
+            "description": "Ingestion request id, as returned when it was requested or listed."
           },
           {
             "name": "project_id",
@@ -5187,6 +5207,7 @@
           "project-observations"
         ],
         "summary": "Cancel a request that has not started",
+        "description": "Cancels a request that is still queued. A running or finished request cannot be cancelled\n(409 `cannot_cancel`). Needs edit access.",
         "operationId": "cancel_ingestion_projects__project_id__observations_ingestions__ingestion_id__cancel_post",
         "parameters": [
           {
@@ -5196,7 +5217,8 @@
             "schema": {
               "type": "string",
               "title": "Ingestion Id"
-            }
+            },
+            "description": "Ingestion request id, as returned when it was requested or listed."
           },
           {
             "name": "project_id",
@@ -5289,6 +5311,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "List evidence sources (v1)",
+        "description": "Every dataset the platform knows of, each with an honest classification: whether it was\nretrieved, validated, or is blocked for production analysis and why. Counts cover the whole\nregistry; `sources` respects the filters. Public reference metadata, so no sign-in is\nneeded.",
         "operationId": "list_evidence_sources_api_v1_evidence_registry_get",
         "parameters": [
           {
@@ -5352,6 +5375,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "List evidence sources",
+        "description": "Every dataset the platform knows of, each with an honest classification: whether it was\nretrieved, validated, or is blocked for production analysis and why. Counts cover the whole\nregistry; `sources` respects the filters. Public reference metadata, so no sign-in is\nneeded.",
         "operationId": "list_evidence_sources_evidence_registry_get",
         "parameters": [
           {
@@ -5415,6 +5439,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Get single evidence source (v1)",
+        "description": "One registered dataset with its full classification. An unknown id is 404. Public\nreference metadata, so no sign-in is needed.",
         "operationId": "get_evidence_source_api_v1_evidence_registry__source_id__get",
         "parameters": [
           {
@@ -5424,7 +5449,8 @@
             "schema": {
               "type": "string",
               "title": "Source Id"
-            }
+            },
+            "description": "Evidence source id, as listed by `GET /evidence-registry`."
           }
         ],
         "responses": {
@@ -5457,6 +5483,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Get single evidence source",
+        "description": "One registered dataset with its full classification. An unknown id is 404. Public\nreference metadata, so no sign-in is needed.",
         "operationId": "get_evidence_source_evidence_registry__source_id__get",
         "parameters": [
           {
@@ -5466,7 +5493,8 @@
             "schema": {
               "type": "string",
               "title": "Source Id"
-            }
+            },
+            "description": "Evidence source id, as listed by `GET /evidence-registry`."
           }
         ],
         "responses": {
@@ -5499,6 +5527,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Get structured claim verifications (v1)",
+        "description": "The project's promoted claims, each matched against the evidence on file, with what\ninformation is missing and the next steps. Only the seeded Kariba case shows its\ndemonstration suite, which is labelled simulated. Any access level may read.",
         "operationId": "get_structured_claims_api_v1_claims_structured__project_id__get",
         "parameters": [
           {
@@ -5544,6 +5573,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Get structured claim verifications",
+        "description": "The project's promoted claims, each matched against the evidence on file, with what\ninformation is missing and the next steps. Only the seeded Kariba case shows its\ndemonstration suite, which is labelled simulated. Any access level may read.",
         "operationId": "get_structured_claims_claims_structured__project_id__get",
         "parameters": [
           {
@@ -5589,6 +5619,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Run claim-level verification (v1)",
+        "description": "Verifies the claims sent in `custom_claims` (or the project's own) against the evidence\non file for a project you can see. Invalid claims are 422.",
         "operationId": "verify_claims_structured_api_v1_claims_verify_structured_post",
         "requestBody": {
           "content": {
@@ -5632,6 +5663,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Run claim-level verification",
+        "description": "Verifies the claims sent in `custom_claims` (or the project's own) against the evidence\non file for a project you can see. Invalid claims are 422.",
         "operationId": "verify_claims_structured_claims_verify_structured_post",
         "requestBody": {
           "content": {
@@ -5675,6 +5707,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Whether the Groq intelligence provider is configured (v1)",
+        "description": "Whether the assistant can answer: `status` (`configured` or `unavailable`), the reason\nwhen it cannot, the provider and the model. Never returns the key.",
         "operationId": "intelligence_status_api_v1_intelligence_status_get",
         "responses": {
           "200": {
@@ -5688,6 +5721,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No active organization chosen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -5698,6 +5751,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Whether the Groq intelligence provider is configured (no secrets)",
+        "description": "Whether the assistant can answer: `status` (`configured` or `unavailable`), the reason\nwhen it cannot, the provider and the model. Never returns the key.",
         "operationId": "intelligence_status_intelligence_status_get",
         "responses": {
           "200": {
@@ -5711,6 +5765,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No active organization chosen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -5721,6 +5795,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Project-scoped intelligence inquiry (v1)",
+        "description": "Answers a question about one project you can see, from that project's own records only\n(document names and statuses, never their contents). The model narrates; it computes no\nfigures. At most 10 questions a minute (429).",
         "operationId": "research_intelligence_api_v1_intelligence_research_post",
         "requestBody": {
           "content": {
@@ -5764,6 +5839,7 @@
           "v2-intelligence-evidence"
         ],
         "summary": "Project-scoped intelligence inquiry over the project's own retrieved records",
+        "description": "Answers a question about one project you can see, from that project's own records only\n(document names and statuses, never their contents). The model narrates; it computes no\nfigures. At most 10 questions a minute (429).",
         "operationId": "research_intelligence_intelligence_research_post",
         "requestBody": {
           "content": {
@@ -5821,6 +5897,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No active organization chosen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -5842,6 +5938,26 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Get Benchmarks Benchmarks Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No active organization chosen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -7174,7 +7290,8 @@
         "properties": {
           "kind": {
             "type": "string",
-            "title": "Kind"
+            "title": "Kind",
+            "description": "Kind of statement, e.g. `area_hectares`, `carbon_tco2e`, `vegetation_index_change`."
           },
           "value": {
             "anyOf": [
@@ -7185,7 +7302,8 @@
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Value",
+            "description": "The figure stated, when there is one."
           },
           "unit": {
             "anyOf": [
@@ -7196,7 +7314,8 @@
                 "type": "null"
               }
             ],
-            "title": "Unit"
+            "title": "Unit",
+            "description": "Unit of `value`, as written in the text."
           },
           "start": {
             "anyOf": [
@@ -7207,7 +7326,8 @@
                 "type": "null"
               }
             ],
-            "title": "Start"
+            "title": "Start",
+            "description": "Offset of the first character of the statement in the extracted text."
           },
           "end": {
             "anyOf": [
@@ -7218,7 +7338,8 @@
                 "type": "null"
               }
             ],
-            "title": "End"
+            "title": "End",
+            "description": "Offset just past the last character of the statement."
           },
           "quote": {
             "anyOf": [
@@ -7229,7 +7350,8 @@
                 "type": "null"
               }
             ],
-            "title": "Quote"
+            "title": "Quote",
+            "description": "The statement, verbatim."
           },
           "period": {
             "anyOf": [
@@ -7240,7 +7362,8 @@
                 "type": "null"
               }
             ],
-            "title": "Period"
+            "title": "Period",
+            "description": "The time period the statement refers to, when stated."
           },
           "status": {
             "anyOf": [
@@ -7251,7 +7374,8 @@
                 "type": "null"
               }
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`extracted`, `unsupported_by_available_evidence` or `overclaim`."
           },
           "reason": {
             "anyOf": [
@@ -7262,7 +7386,8 @@
                 "type": "null"
               }
             ],
-            "title": "Reason"
+            "title": "Reason",
+            "description": "Why the statement got its status."
           },
           "evidence_gap": {
             "anyOf": [
@@ -7273,7 +7398,8 @@
                 "type": "null"
               }
             ],
-            "title": "Evidence Gap"
+            "title": "Evidence Gap",
+            "description": "What evidence would be needed to test the statement, when it cannot be tested now."
           }
         },
         "type": "object",
@@ -7289,7 +7415,8 @@
           "reason",
           "evidence_gap"
         ],
-        "title": "ClaimCandidate"
+        "title": "ClaimCandidate",
+        "description": "A statement found in a document's text. A text match only; never verified."
       },
       "ClaimComparison": {
         "properties": {
@@ -7402,7 +7529,8 @@
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Value",
+            "description": "The claimed figure; defaults to the extracted one."
           },
           "unit": {
             "anyOf": [
@@ -7413,7 +7541,8 @@
                 "type": "null"
               }
             ],
-            "title": "Unit"
+            "title": "Unit",
+            "description": "Unit of `value`; defaults to the extracted one."
           },
           "period": {
             "anyOf": [
@@ -7424,7 +7553,8 @@
                 "type": "null"
               }
             ],
-            "title": "Period"
+            "title": "Period",
+            "description": "Time period the claim covers; defaults to the extracted one."
           }
         },
         "type": "object",
@@ -7435,25 +7565,29 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project listed."
           },
           "claims": {
             "items": {
               "$ref": "#/components/schemas/ClaimView"
             },
             "type": "array",
-            "title": "Claims"
+            "title": "Claims",
+            "description": "Every claim not withdrawn, each with its outcome."
           },
           "kinds": {
             "items": {
               "$ref": "#/components/schemas/KindView"
             },
             "type": "array",
-            "title": "Kinds"
+            "title": "Kinds",
+            "description": "Every claim type, for a form that adds or corrects claims."
           },
           "note": {
             "type": "string",
             "title": "Note",
+            "description": "How to read claims and outcomes. Show it with them.",
             "default": "A claim is what someone said, not a finding. Each one is compared with the evidence on file. UNVERIFIED means the evidence needed to test it is missing or of a kind that cannot establish it; it does not mean the claim is false."
           }
         },
@@ -7464,7 +7598,8 @@
           "kinds",
           "note"
         ],
-        "title": "ClaimListView"
+        "title": "ClaimListView",
+        "description": "The project's claims, and the claim types that exist."
       },
       "ClaimOutcomeView": {
         "properties": {
@@ -7476,60 +7611,69 @@
               "CONTRADICTED",
               "UNVERIFIED"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`SUPPORTED`, `PARTIALLY_SUPPORTED`, `CONTRADICTED` or `UNVERIFIED` (evidence missing or\nunable to establish the claim; not the same as false)."
           },
           "headline": {
             "type": "string",
-            "title": "Headline"
+            "title": "Headline",
+            "description": "One plain sentence stating the outcome."
           },
           "reasons": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Reasons"
+            "title": "Reasons",
+            "description": "Why this outcome, and (for `UNVERIFIED`) why the claim cannot be established."
           },
           "supporting": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Supporting"
+            "title": "Supporting",
+            "description": "Evidence that agrees with the claim."
           },
           "contradicting": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Contradicting"
+            "title": "Contradicting",
+            "description": "Evidence that disagrees with the claim."
           },
           "required_evidence": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Required Evidence"
+            "title": "Required Evidence",
+            "description": "What evidence would be needed to test the claim."
           },
           "available_evidence": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Available Evidence"
+            "title": "Available Evidence",
+            "description": "Which of that evidence is on file."
           },
           "missing_evidence": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Missing Evidence"
+            "title": "Missing Evidence",
+            "description": "Which of that evidence is missing."
           },
           "limitations": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Limitations"
+            "title": "Limitations",
+            "description": "What the comparison cannot show."
           },
           "observed_value": {
             "anyOf": [
@@ -7540,7 +7684,8 @@
                 "type": "null"
               }
             ],
-            "title": "Observed Value"
+            "title": "Observed Value",
+            "description": "The value the evidence gives, when there is one."
           },
           "observed_unit": {
             "anyOf": [
@@ -7551,7 +7696,8 @@
                 "type": "null"
               }
             ],
-            "title": "Observed Unit"
+            "title": "Observed Unit",
+            "description": "Unit of `observed_value`."
           },
           "discrepancy_percentage": {
             "anyOf": [
@@ -7562,11 +7708,13 @@
                 "type": "null"
               }
             ],
-            "title": "Discrepancy Percentage"
+            "title": "Discrepancy Percentage",
+            "description": "(claimed - observed) / observed x 100, when both are known."
           },
           "methodology": {
             "type": "string",
-            "title": "Methodology"
+            "title": "Methodology",
+            "description": "How the comparison was made."
           }
         },
         "type": "object",
@@ -7585,7 +7733,8 @@
           "discrepancy_percentage",
           "methodology"
         ],
-        "title": "ClaimOutcomeView"
+        "title": "ClaimOutcomeView",
+        "description": "How a claim compares with the evidence on file. An outcome is not a finding about anyone."
       },
       "ClaimPatch": {
         "properties": {
@@ -7598,7 +7747,8 @@
                 "type": "null"
               }
             ],
-            "title": "Statement Text"
+            "title": "Statement Text",
+            "description": "Corrected wording of the claim."
           },
           "kind": {
             "anyOf": [
@@ -7609,7 +7759,8 @@
                 "type": "null"
               }
             ],
-            "title": "Kind"
+            "title": "Kind",
+            "description": "Corrected claim type, one of the kinds `GET .../claims` lists."
           },
           "value": {
             "anyOf": [
@@ -7620,7 +7771,8 @@
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Value",
+            "description": "Corrected claimed figure."
           },
           "unit": {
             "anyOf": [
@@ -7631,7 +7783,8 @@
                 "type": "null"
               }
             ],
-            "title": "Unit"
+            "title": "Unit",
+            "description": "Corrected unit of `value`."
           },
           "period": {
             "anyOf": [
@@ -7642,7 +7795,8 @@
                 "type": "null"
               }
             ],
-            "title": "Period"
+            "title": "Period",
+            "description": "Corrected time period."
           }
         },
         "type": "object",
@@ -7653,7 +7807,8 @@
         "properties": {
           "project_claim_id": {
             "type": "string",
-            "title": "Project Claim Id"
+            "title": "Project Claim Id",
+            "description": "The claim's id."
           },
           "document_id": {
             "anyOf": [
@@ -7664,7 +7819,8 @@
                 "type": "null"
               }
             ],
-            "title": "Document Id"
+            "title": "Document Id",
+            "description": "The source document; null for a typed claim."
           },
           "document_name": {
             "anyOf": [
@@ -7675,7 +7831,8 @@
                 "type": "null"
               }
             ],
-            "title": "Document Name"
+            "title": "Document Name",
+            "description": "File name of the source document."
           },
           "document_sha256": {
             "anyOf": [
@@ -7686,7 +7843,8 @@
                 "type": "null"
               }
             ],
-            "title": "Document Sha256"
+            "title": "Document Sha256",
+            "description": "SHA-256 of the source document when the claim was promoted."
           },
           "start": {
             "anyOf": [
@@ -7697,7 +7855,8 @@
                 "type": "null"
               }
             ],
-            "title": "Start"
+            "title": "Start",
+            "description": "Start of the statement in the document text."
           },
           "end": {
             "anyOf": [
@@ -7708,7 +7867,8 @@
                 "type": "null"
               }
             ],
-            "title": "End"
+            "title": "End",
+            "description": "End of the statement in the document text."
           },
           "original_text": {
             "type": "string",
@@ -7724,7 +7884,8 @@
                 "type": "null"
               }
             ],
-            "title": "Original Kind"
+            "title": "Original Kind",
+            "description": "Claim type as first extracted."
           },
           "original_value": {
             "anyOf": [
@@ -7735,7 +7896,8 @@
                 "type": "null"
               }
             ],
-            "title": "Original Value"
+            "title": "Original Value",
+            "description": "Figure as first extracted."
           },
           "original_unit": {
             "anyOf": [
@@ -7746,7 +7908,8 @@
                 "type": "null"
               }
             ],
-            "title": "Original Unit"
+            "title": "Original Unit",
+            "description": "Unit as first extracted."
           },
           "original_period": {
             "anyOf": [
@@ -7757,15 +7920,18 @@
                 "type": "null"
               }
             ],
-            "title": "Original Period"
+            "title": "Original Period",
+            "description": "Period as first extracted."
           },
           "statement_text": {
             "type": "string",
-            "title": "Statement Text"
+            "title": "Statement Text",
+            "description": "The wording now tested, after any correction."
           },
           "kind": {
             "type": "string",
-            "title": "Kind"
+            "title": "Kind",
+            "description": "The claim type now tested."
           },
           "value": {
             "anyOf": [
@@ -7776,7 +7942,8 @@
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Value",
+            "description": "The figure now tested."
           },
           "unit": {
             "anyOf": [
@@ -7787,7 +7954,8 @@
                 "type": "null"
               }
             ],
-            "title": "Unit"
+            "title": "Unit",
+            "description": "Unit of `value`."
           },
           "period": {
             "anyOf": [
@@ -7798,7 +7966,8 @@
                 "type": "null"
               }
             ],
-            "title": "Period"
+            "title": "Period",
+            "description": "The period now tested."
           },
           "edited": {
             "type": "boolean",
@@ -7814,7 +7983,8 @@
                 "type": "null"
               }
             ],
-            "title": "Created At"
+            "title": "Created At",
+            "description": "When the claim was promoted (ISO 8601, UTC)."
           },
           "updated_at": {
             "anyOf": [
@@ -7825,7 +7995,8 @@
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "When the claim was last corrected (ISO 8601, UTC)."
           }
         },
         "type": "object",
@@ -7850,7 +8021,8 @@
           "created_at",
           "updated_at"
         ],
-        "title": "ClaimSourceView"
+        "title": "ClaimSourceView",
+        "description": "Where a claim came from, and the claim as it is now tested."
       },
       "ClaimSpan": {
         "properties": {
@@ -7883,22 +8055,27 @@
         "properties": {
           "statement_id": {
             "type": "string",
-            "title": "Statement Id"
+            "title": "Statement Id",
+            "description": "The statement's id within this text."
           },
           "kind": {
             "type": "string",
-            "title": "Kind"
+            "title": "Kind",
+            "description": "Kind of statement, e.g. `area_hectares`, `carbon_tco2e`, `causal_attribution`."
           },
           "status": {
             "type": "string",
-            "title": "Status"
+            "title": "Status",
+            "description": "``extracted`` | ``unsupported_by_available_evidence`` | ``overclaim``."
           },
           "text": {
             "type": "string",
-            "title": "Text"
+            "title": "Text",
+            "description": "The statement, verbatim."
           },
           "span": {
-            "$ref": "#/components/schemas/ClaimSpan"
+            "$ref": "#/components/schemas/ClaimSpan",
+            "description": "Where it is in the text."
           },
           "value": {
             "anyOf": [
@@ -7909,7 +8086,8 @@
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Value",
+            "description": "The figure stated, when there is one."
           },
           "unit": {
             "anyOf": [
@@ -7920,7 +8098,8 @@
                 "type": "null"
               }
             ],
-            "title": "Unit"
+            "title": "Unit",
+            "description": "Unit of `value`, as written."
           },
           "period": {
             "anyOf": [
@@ -7931,11 +8110,13 @@
                 "type": "null"
               }
             ],
-            "title": "Period"
+            "title": "Period",
+            "description": "The time period stated, when there is one."
           },
           "reason": {
             "type": "string",
-            "title": "Reason"
+            "title": "Reason",
+            "description": "Why the statement got its status, in plain language."
           },
           "evidence_link": {
             "anyOf": [
@@ -7946,7 +8127,8 @@
                 "type": "null"
               }
             ],
-            "title": "Evidence Link"
+            "title": "Evidence Link",
+            "description": "Reference to evidence that bears on the statement. Not linked automatically yet, so null."
           },
           "evidence_gap": {
             "anyOf": [
@@ -7957,7 +8139,8 @@
                 "type": "null"
               }
             ],
-            "title": "Evidence Gap"
+            "title": "Evidence Gap",
+            "description": "What evidence would be needed to test the statement."
           }
         },
         "type": "object",
@@ -8003,17 +8186,20 @@
           }
         },
         "type": "object",
-        "title": "ClaimVerificationRequest"
+        "title": "ClaimVerificationRequest",
+        "description": "A project to verify claims for, optionally with claims to verify instead of its own."
       },
       "ClaimView": {
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "The claim's id."
           },
           "kind_label": {
             "type": "string",
-            "title": "Kind Label"
+            "title": "Kind Label",
+            "description": "Readable name of the claim type."
           },
           "checkable": {
             "type": "boolean",
@@ -8021,10 +8207,12 @@
             "description": "Whether the platform has any check for this kind of claim."
           },
           "source": {
-            "$ref": "#/components/schemas/ClaimSourceView"
+            "$ref": "#/components/schemas/ClaimSourceView",
+            "description": "Where the claim came from, and its current wording."
           },
           "outcome": {
-            "$ref": "#/components/schemas/ClaimOutcomeView"
+            "$ref": "#/components/schemas/ClaimOutcomeView",
+            "description": "How it compares with the evidence on file."
           }
         },
         "type": "object",
@@ -8035,7 +8223,8 @@
           "source",
           "outcome"
         ],
-        "title": "ClaimView"
+        "title": "ClaimView",
+        "description": "One claim, its source and how it compares with the evidence."
       },
       "ClaimsRequest": {
         "properties": {
@@ -8899,14 +9088,16 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project listed."
           },
           "documents": {
             "items": {
               "$ref": "#/components/schemas/DocumentView"
             },
             "type": "array",
-            "title": "Documents"
+            "title": "Documents",
+            "description": "Every document not deleted, newest first."
           },
           "counts": {
             "additionalProperties": {
@@ -8918,14 +9109,16 @@
           },
           "max_bytes": {
             "type": "integer",
-            "title": "Max Bytes"
+            "title": "Max Bytes",
+            "description": "Largest file an upload accepts, in bytes."
           },
           "allowed_extensions": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Allowed Extensions"
+            "title": "Allowed Extensions",
+            "description": "File extensions an upload accepts, e.g. `.pdf`."
           }
         },
         "type": "object",
@@ -8936,25 +9129,30 @@
           "max_bytes",
           "allowed_extensions"
         ],
-        "title": "DocumentListView"
+        "title": "DocumentListView",
+        "description": "The project's documents, with the upload limits."
       },
       "DocumentSummary": {
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "The document's id."
           },
           "filename": {
             "type": "string",
-            "title": "Filename"
+            "title": "Filename",
+            "description": "The file's original name."
           },
           "content_type": {
             "type": "string",
-            "title": "Content Type"
+            "title": "Content Type",
+            "description": "Its media type, e.g. `application/pdf`."
           },
           "size_bytes": {
             "type": "integer",
-            "title": "Size Bytes"
+            "title": "Size Bytes",
+            "description": "Its size in bytes."
           },
           "sha256": {
             "anyOf": [
@@ -8966,12 +9164,14 @@
               }
             ],
             "title": "Sha256",
+            "description": "SHA-256 of the file as uploaded. Absent below the `contribute` level.",
             "min_level": "contribute"
           },
           "uploaded_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Uploaded At"
+            "title": "Uploaded At",
+            "description": "When it was uploaded."
           },
           "status": {
             "type": "string",
@@ -8981,7 +9181,8 @@
               "extraction_unsupported",
               "extraction_failed"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`uploaded` (stored only), `text_extracted`, `extraction_unsupported` (no text can be read\nfrom this file type) or `extraction_failed`."
           },
           "status_detail": {
             "anyOf": [
@@ -8992,7 +9193,8 @@
                 "type": "null"
               }
             ],
-            "title": "Status Detail"
+            "title": "Status Detail",
+            "description": "Why extraction failed or is unsupported."
           },
           "extracted_claims_count": {
             "anyOf": [
@@ -9003,7 +9205,8 @@
                 "type": "null"
               }
             ],
-            "title": "Extracted Claims Count"
+            "title": "Extracted Claims Count",
+            "description": "Claim candidates found in the text; null when no text was read."
           }
         },
         "type": "object",
@@ -9041,19 +9244,23 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "The document's id."
           },
           "filename": {
             "type": "string",
-            "title": "Filename"
+            "title": "Filename",
+            "description": "The file's original name."
           },
           "content_type": {
             "type": "string",
-            "title": "Content Type"
+            "title": "Content Type",
+            "description": "Its media type, e.g. `application/pdf`."
           },
           "size_bytes": {
             "type": "integer",
-            "title": "Size Bytes"
+            "title": "Size Bytes",
+            "description": "Its size in bytes."
           },
           "sha256": {
             "anyOf": [
@@ -9065,12 +9272,14 @@
               }
             ],
             "title": "Sha256",
+            "description": "SHA-256 of the file as uploaded. Absent below the `contribute` level.",
             "min_level": "contribute"
           },
           "uploaded_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Uploaded At"
+            "title": "Uploaded At",
+            "description": "When it was uploaded."
           },
           "status": {
             "type": "string",
@@ -9080,7 +9289,8 @@
               "extraction_unsupported",
               "extraction_failed"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`uploaded` (stored only), `text_extracted`, `extraction_unsupported` (no text can be read\nfrom this file type) or `extraction_failed`."
           },
           "status_detail": {
             "anyOf": [
@@ -9091,7 +9301,8 @@
                 "type": "null"
               }
             ],
-            "title": "Status Detail"
+            "title": "Status Detail",
+            "description": "Why extraction failed or is unsupported."
           },
           "extracted_claims_count": {
             "anyOf": [
@@ -9102,11 +9313,13 @@
                 "type": "null"
               }
             ],
-            "title": "Extracted Claims Count"
+            "title": "Extracted Claims Count",
+            "description": "Claim candidates found in the text; null when no text was read."
           },
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project the document belongs to."
           },
           "uploaded_by": {
             "anyOf": [
@@ -9117,7 +9330,8 @@
                 "type": "null"
               }
             ],
-            "title": "Uploaded By"
+            "title": "Uploaded By",
+            "description": "Id of the user who uploaded it, when known."
           },
           "extracted_text_chars": {
             "anyOf": [
@@ -9128,11 +9342,13 @@
                 "type": "null"
               }
             ],
-            "title": "Extracted Text Chars"
+            "title": "Extracted Text Chars",
+            "description": "Characters of text read from the file; null when no text was read."
           },
           "processing_note": {
             "type": "string",
             "title": "Processing Note",
+            "description": "What storing a document does and does not mean. Show it with the document.",
             "default": "Stored and checksummed. A document is not evidence of any claim until independently checked; extracted claim candidates are text matches, not verified facts."
           }
         },
@@ -9152,7 +9368,8 @@
           "extracted_text_chars",
           "processing_note"
         ],
-        "title": "DocumentView"
+        "title": "DocumentView",
+        "description": "One uploaded document with its project and processing details."
       },
       "EngineFailureBody": {
         "properties": {
@@ -9712,45 +9929,55 @@
         "properties": {
           "total_registered": {
             "type": "integer",
-            "title": "Total Registered"
+            "title": "Total Registered",
+            "description": "Sources registered."
           },
           "discovered": {
             "type": "integer",
-            "title": "Discovered"
+            "title": "Discovered",
+            "description": "Sources in the `discovered` lifecycle state."
           },
           "accessible": {
             "type": "integer",
-            "title": "Accessible"
+            "title": "Accessible",
+            "description": "Sources in the `accessible` state."
           },
           "integrated": {
             "type": "integer",
-            "title": "Integrated"
+            "title": "Integrated",
+            "description": "Sources in the `integrated` state."
           },
           "validated": {
             "type": "integer",
-            "title": "Validated"
+            "title": "Validated",
+            "description": "Sources in the `validated` state."
           },
           "quarantined": {
             "type": "integer",
-            "title": "Quarantined"
+            "title": "Quarantined",
+            "description": "Sources in the `quarantined` state."
           },
           "operational_count": {
             "type": "integer",
-            "title": "Operational Count"
+            "title": "Operational Count",
+            "description": "Sources with a validated automated ingestion path."
           },
           "usable_for_production_count": {
             "type": "integer",
             "title": "Usable For Production Count",
+            "description": "Sources not blocked for production analysis.",
             "default": 0
           },
           "blocked_count": {
             "type": "integer",
             "title": "Blocked Count",
+            "description": "Sources blocked for production analysis.",
             "default": 0
           },
           "synthetic_count": {
             "type": "integer",
             "title": "Synthetic Count",
+            "description": "Simulated sources.",
             "default": 0
           },
           "ingestion_mode_counts": {
@@ -9758,7 +9985,8 @@
               "type": "integer"
             },
             "type": "object",
-            "title": "Ingestion Mode Counts"
+            "title": "Ingestion Mode Counts",
+            "description": "Sources per ingestion mode."
           },
           "average_completeness": {
             "anyOf": [
@@ -9775,6 +10003,7 @@
           "completeness_measured_count": {
             "type": "integer",
             "title": "Completeness Measured Count",
+            "description": "Sources whose completeness was measured.",
             "default": 0
           },
           "sources": {
@@ -9782,7 +10011,8 @@
               "$ref": "#/components/schemas/EvidenceSourceResponse"
             },
             "type": "array",
-            "title": "Sources"
+            "title": "Sources",
+            "description": "The sources listed, after any filter."
           }
         },
         "type": "object",
@@ -9802,7 +10032,8 @@
           "completeness_measured_count",
           "sources"
         ],
-        "title": "EvidenceRegistryResponse"
+        "title": "EvidenceRegistryResponse",
+        "description": "Every registered dataset, with counts by lifecycle and use."
       },
       "EvidenceSnapshot": {
         "properties": {
@@ -9873,59 +10104,73 @@
         "properties": {
           "source_id": {
             "type": "string",
-            "title": "Source Id"
+            "title": "Source Id",
+            "description": "The source's identifier."
           },
           "title": {
             "type": "string",
-            "title": "Title"
+            "title": "Title",
+            "description": "The dataset's name."
           },
           "provider": {
             "type": "string",
-            "title": "Provider"
+            "title": "Provider",
+            "description": "Who publishes it."
           },
           "source_url": {
             "type": "string",
-            "title": "Source Url"
+            "title": "Source Url",
+            "description": "Where the dataset is published."
           },
           "dataset_identifier": {
             "type": "string",
-            "title": "Dataset Identifier"
+            "title": "Dataset Identifier",
+            "description": "The publisher's identifier, or the local path, of the dataset."
           },
           "version": {
             "type": "string",
-            "title": "Version"
+            "title": "Version",
+            "description": "Dataset version."
           },
           "license": {
             "type": "string",
-            "title": "License"
+            "title": "License",
+            "description": "The dataset's licence."
           },
           "permitted_usage": {
             "type": "string",
-            "title": "Permitted Usage"
+            "title": "Permitted Usage",
+            "description": "What the licence allows."
           },
           "modality": {
             "type": "string",
-            "title": "Modality"
+            "title": "Modality",
+            "description": "Kind of data, e.g. `optical_surface_reflectance`, `gridded_meteorology`,\n`synthetic_benchmark`."
           },
           "spatial_coverage": {
             "type": "string",
-            "title": "Spatial Coverage"
+            "title": "Spatial Coverage",
+            "description": "Area the dataset covers."
           },
           "temporal_coverage_start": {
             "type": "string",
-            "title": "Temporal Coverage Start"
+            "title": "Temporal Coverage Start",
+            "description": "Start of the period the dataset covers."
           },
           "temporal_coverage_end": {
             "type": "string",
-            "title": "Temporal Coverage End"
+            "title": "Temporal Coverage End",
+            "description": "End of the period the dataset covers."
           },
           "spatial_resolution": {
             "type": "string",
-            "title": "Spatial Resolution"
+            "title": "Spatial Resolution",
+            "description": "Ground size of one cell or pixel."
           },
           "temporal_resolution": {
             "type": "string",
-            "title": "Temporal Resolution"
+            "title": "Temporal Resolution",
+            "description": "Time between observations."
           },
           "acquisition_date": {
             "anyOf": [
@@ -9936,7 +10181,8 @@
                 "type": "null"
               }
             ],
-            "title": "Acquisition Date"
+            "title": "Acquisition Date",
+            "description": "When the data held locally was acquired, when known."
           },
           "retrieval_timestamp": {
             "anyOf": [
@@ -9956,7 +10202,8 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Processing History"
+            "title": "Processing History",
+            "description": "Each transformation applied to the raw data: step name, algorithm, parameters, output."
           },
           "data_quality_score": {
             "anyOf": [
@@ -9984,7 +10231,8 @@
           },
           "missingness_summary": {
             "type": "string",
-            "title": "Missingness Summary"
+            "title": "Missingness Summary",
+            "description": "What is missing from the data held, in plain language."
           },
           "content_hash": {
             "anyOf": [
@@ -10000,7 +10248,8 @@
           },
           "lifecycle": {
             "type": "string",
-            "title": "Lifecycle"
+            "title": "Lifecycle",
+            "description": "`discovered`, `accessible`, `integrated`, `validated` or `quarantined`."
           },
           "is_operational_integration": {
             "type": "boolean",
@@ -10009,7 +10258,8 @@
           },
           "sutva_compliant": {
             "type": "boolean",
-            "title": "Sutva Compliant"
+            "title": "Sutva Compliant",
+            "description": "Whether the source suits the causal design's no-interference assumption (SUTVA)."
           },
           "quarantine_reason": {
             "anyOf": [
@@ -10020,11 +10270,13 @@
                 "type": "null"
               }
             ],
-            "title": "Quarantine Reason"
+            "title": "Quarantine Reason",
+            "description": "Why the source is quarantined; null otherwise."
           },
           "notes": {
             "type": "string",
             "title": "Notes",
+            "description": "Anything else a user of the source should know.",
             "default": ""
           },
           "ingestion_mode": {
@@ -10040,11 +10292,13 @@
           "validation_evidence": {
             "type": "string",
             "title": "Validation Evidence",
+            "description": "What the validation rests on; `none` when not validated.",
             "default": "none"
           },
           "blocked_for_production_analysis": {
             "type": "boolean",
             "title": "Blocked For Production Analysis",
+            "description": "True when the source may not feed a production analysis.",
             "default": true
           },
           "blocked_reason": {
@@ -10056,21 +10310,25 @@
                 "type": "null"
               }
             ],
-            "title": "Blocked Reason"
+            "title": "Blocked Reason",
+            "description": "Why it is blocked."
           },
           "quality_measured": {
             "type": "boolean",
             "title": "Quality Measured",
+            "description": "Whether any quality figure was computed from retrieved data.",
             "default": false
           },
           "quality_note": {
             "type": "string",
             "title": "Quality Note",
+            "description": "How quality was measured, or why it was not.",
             "default": ""
           },
           "retrieval_status": {
             "type": "string",
             "title": "Retrieval Status",
+            "description": "`retrieved` or `not_retrieved`.",
             "default": "not_retrieved"
           },
           "retrieval_provenance": {
@@ -10082,7 +10340,8 @@
                 "type": "null"
               }
             ],
-            "title": "Retrieval Provenance"
+            "title": "Retrieval Provenance",
+            "description": "How the retrieved data was obtained."
           },
           "content_hash_scope": {
             "anyOf": [
@@ -10093,7 +10352,8 @@
                 "type": "null"
               }
             ],
-            "title": "Content Hash Scope"
+            "title": "Content Hash Scope",
+            "description": "Which file `content_hash` is computed over."
           },
           "retrieved_temporal_coverage": {
             "anyOf": [
@@ -10104,14 +10364,16 @@
                 "type": "null"
               }
             ],
-            "title": "Retrieved Temporal Coverage"
+            "title": "Retrieved Temporal Coverage",
+            "description": "The period actually retrieved, which may be shorter than the dataset's."
           },
           "local_artifact_paths": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Local Artifact Paths"
+            "title": "Local Artifact Paths",
+            "description": "Repository paths of the local files declared for this source."
           },
           "artifacts_present": {
             "anyOf": [
@@ -10122,7 +10384,8 @@
                 "type": "null"
               }
             ],
-            "title": "Artifacts Present"
+            "title": "Artifacts Present",
+            "description": "Whether those files exist on this server; null when none are declared."
           }
         },
         "type": "object",
@@ -10219,23 +10482,27 @@
         "properties": {
           "document_id": {
             "type": "string",
-            "title": "Document Id"
+            "title": "Document Id",
+            "description": "The document read."
           },
           "status": {
             "type": "string",
             "const": "text_extracted",
-            "title": "Status"
+            "title": "Status",
+            "description": "Always `text_extracted`: other documents answer 409."
           },
           "claims_count": {
             "type": "integer",
-            "title": "Claims Count"
+            "title": "Claims Count",
+            "description": "Number of candidates found."
           },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/ClaimCandidate"
             },
             "type": "array",
-            "title": "Candidates"
+            "title": "Candidates",
+            "description": "Each statement found, in text order."
           },
           "verified": {
             "type": "boolean",
@@ -10247,6 +10514,7 @@
           "note": {
             "type": "string",
             "title": "Note",
+            "description": "What the candidates are and are not. Show it with them.",
             "default": "Stored and checksummed. A document is not evidence of any claim until independently checked; extracted claim candidates are text matches, not verified facts."
           }
         },
@@ -10259,7 +10527,8 @@
           "verified",
           "note"
         ],
-        "title": "ExtractionView"
+        "title": "ExtractionView",
+        "description": "Claim candidates read from one document's text."
       },
       "FieldChange": {
         "properties": {
@@ -10595,28 +10864,32 @@
         "properties": {
           "threshold_pct": {
             "type": "number",
-            "title": "Threshold Pct"
+            "title": "Threshold Pct",
+            "description": "Coverage of the area a year needs to count as complete, percent."
           },
           "complete_years": {
             "items": {
               "type": "integer"
             },
             "type": "array",
-            "title": "Complete Years"
+            "title": "Complete Years",
+            "description": "Years at or above the threshold."
           },
           "partial_years": {
             "items": {
               "type": "integer"
             },
             "type": "array",
-            "title": "Partial Years"
+            "title": "Partial Years",
+            "description": "Years with a value but below the threshold."
           },
           "years_without_data": {
             "items": {
               "type": "integer"
             },
             "type": "array",
-            "title": "Years Without Data"
+            "title": "Years Without Data",
+            "description": "Years left empty; never estimated."
           }
         },
         "type": "object",
@@ -10626,55 +10899,66 @@
           "partial_years",
           "years_without_data"
         ],
-        "title": "IngestionCoverageView"
+        "title": "IngestionCoverageView",
+        "description": "How completely the requested years were covered."
       },
       "IngestionLimitsView": {
         "properties": {
           "first_year": {
             "type": "integer",
-            "title": "First Year"
+            "title": "First Year",
+            "description": "Earliest year that can be requested."
           },
           "last_year": {
             "type": "integer",
-            "title": "Last Year"
+            "title": "Last Year",
+            "description": "Latest year that can be requested (the current year)."
           },
           "max_years": {
             "type": "integer",
-            "title": "Max Years"
+            "title": "Max Years",
+            "description": "Most years in one request."
           },
           "max_total_scenes": {
             "type": "integer",
-            "title": "Max Total Scenes"
+            "title": "Max Total Scenes",
+            "description": "Most scenes in one request, across all years."
           },
           "min_resolution_m": {
             "type": "number",
-            "title": "Min Resolution M"
+            "title": "Min Resolution M",
+            "description": "Finest grid size, metres."
           },
           "max_resolution_m": {
             "type": "number",
-            "title": "Max Resolution M"
+            "title": "Max Resolution M",
+            "description": "Coarsest grid size, metres."
           },
           "max_grid_pixels": {
             "type": "integer",
-            "title": "Max Grid Pixels"
+            "title": "Max Grid Pixels",
+            "description": "Most grid cells the project area may need at the chosen grid size."
           },
           "coverage_threshold_pct": {
             "type": "number",
-            "title": "Coverage Threshold Pct"
+            "title": "Coverage Threshold Pct",
+            "description": "Coverage a year needs to count as complete, percent."
           },
           "indicators": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Indicators"
+            "title": "Indicators",
+            "description": "Indicators that can be requested."
           },
           "default_indicators": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Default Indicators"
+            "title": "Default Indicators",
+            "description": "Indicators computed when none are named."
           }
         },
         "type": "object",
@@ -10690,17 +10974,20 @@
           "indicators",
           "default_indicators"
         ],
-        "title": "IngestionLimitsView"
+        "title": "IngestionLimitsView",
+        "description": "The limits a request is checked against."
       },
       "IngestionListView": {
         "properties": {
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project."
           },
           "enabled": {
             "type": "boolean",
-            "title": "Enabled"
+            "title": "Enabled",
+            "description": "Whether this deployment accepts ingestion requests."
           },
           "active": {
             "type": "boolean",
@@ -10708,18 +10995,21 @@
             "description": "True while a request is queued or running."
           },
           "limits": {
-            "$ref": "#/components/schemas/IngestionLimitsView"
+            "$ref": "#/components/schemas/IngestionLimitsView",
+            "description": "The limits a new request is checked against."
           },
           "ingestions": {
             "items": {
               "$ref": "#/components/schemas/IngestionView"
             },
             "type": "array",
-            "title": "Ingestions"
+            "title": "Ingestions",
+            "description": "The 20 newest requests, newest first."
           },
           "explanation": {
             "type": "string",
-            "title": "Explanation"
+            "title": "Explanation",
+            "description": "How requests are processed. Show it with the list."
           }
         },
         "type": "object",
@@ -10731,48 +11021,58 @@
           "ingestions",
           "explanation"
         ],
-        "title": "IngestionListView"
+        "title": "IngestionListView",
+        "description": "The project's ingestion requests, with the limits for a new one."
       },
       "IngestionParamsView": {
         "properties": {
           "start_year": {
             "type": "integer",
-            "title": "Start Year"
+            "title": "Start Year",
+            "description": "First calendar year."
           },
           "end_year": {
             "type": "integer",
-            "title": "End Year"
+            "title": "End Year",
+            "description": "Last calendar year."
           },
           "window_start": {
             "type": "string",
-            "title": "Window Start"
+            "title": "Window Start",
+            "description": "Season start in each year, MM-DD."
           },
           "window_end": {
             "type": "string",
-            "title": "Window End"
+            "title": "Window End",
+            "description": "Season end in each year, MM-DD."
           },
           "max_cloud_cover": {
             "type": "number",
-            "title": "Max Cloud Cover"
+            "title": "Max Cloud Cover",
+            "description": "Scene cloud cover limit, percent."
           },
           "indicators": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Indicators"
+            "title": "Indicators",
+            "description": "Indicators computed: some of ndvi, evi, ndmi, nbr."
           },
           "resolution_m": {
             "type": "number",
-            "title": "Resolution M"
+            "title": "Resolution M",
+            "description": "Analysis grid size in metres."
           },
           "max_scenes_per_year": {
             "type": "integer",
-            "title": "Max Scenes Per Year"
+            "title": "Max Scenes Per Year",
+            "description": "Most scenes combined per year."
           },
           "platform": {
             "type": "string",
             "title": "Platform",
+            "description": "Satellite platform.",
             "default": "sentinel-2"
           }
         },
@@ -10788,7 +11088,8 @@
           "max_scenes_per_year",
           "platform"
         ],
-        "title": "IngestionParamsView"
+        "title": "IngestionParamsView",
+        "description": "The parameters a request was accepted with, after server validation."
       },
       "IngestionRequest": {
         "properties": {
@@ -10873,7 +11174,8 @@
                 "type": "null"
               }
             ],
-            "title": "Catalog Url"
+            "title": "Catalog Url",
+            "description": "STAC catalogue the scenes were found in."
           },
           "platform": {
             "anyOf": [
@@ -10884,7 +11186,8 @@
                 "type": "null"
               }
             ],
-            "title": "Platform"
+            "title": "Platform",
+            "description": "Satellite platform."
           },
           "collection": {
             "anyOf": [
@@ -10895,7 +11198,8 @@
                 "type": "null"
               }
             ],
-            "title": "Collection"
+            "title": "Collection",
+            "description": "Catalogue collection, e.g. `sentinel-2-l2a`."
           },
           "bbox": {
             "items": {
@@ -10903,6 +11207,7 @@
             },
             "type": "array",
             "title": "Bbox",
+            "description": "Bounding box searched: west, south, east, north (degrees).",
             "default": []
           },
           "years_requested": {
@@ -10911,6 +11216,7 @@
             },
             "type": "array",
             "title": "Years Requested",
+            "description": "Every year asked for.",
             "default": []
           },
           "years": {
@@ -10919,6 +11225,7 @@
             },
             "type": "array",
             "title": "Years",
+            "description": "What each year produced.",
             "default": []
           },
           "coverage": {
@@ -10929,7 +11236,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Coverage across the years."
           },
           "stored_bundles": {
             "additionalProperties": {
@@ -10937,6 +11245,7 @@
             },
             "type": "object",
             "title": "Stored Bundles",
+            "description": "Evidence file stored per indicator.",
             "default": {}
           },
           "limitations": {
@@ -10945,6 +11254,7 @@
             },
             "type": "array",
             "title": "Limitations",
+            "description": "What these values cannot show.",
             "default": []
           },
           "code_version": {
@@ -10956,7 +11266,8 @@
                 "type": "null"
               }
             ],
-            "title": "Code Version"
+            "title": "Code Version",
+            "description": "Version of the code that processed the scenes."
           },
           "method": {
             "anyOf": [
@@ -10967,11 +11278,13 @@
                 "type": "null"
               }
             ],
-            "title": "Method"
+            "title": "Method",
+            "description": "How scenes were masked and reduced."
           }
         },
         "type": "object",
         "title": "IngestionResultView",
+        "description": "What a finished ingestion produced, with its provenance.",
         "required": [
           "catalog_url",
           "platform",
@@ -10990,11 +11303,13 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "The request's id."
           },
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project."
           },
           "status": {
             "type": "string",
@@ -11006,7 +11321,8 @@
               "failed",
               "cancelled"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`queued`, `running`, `succeeded`, `partial`, `failed` or `cancelled`."
           },
           "status_detail": {
             "anyOf": [
@@ -11017,7 +11333,8 @@
                 "type": "null"
               }
             ],
-            "title": "Status Detail"
+            "title": "Status Detail",
+            "description": "What happened, in plain language."
           },
           "error_code": {
             "anyOf": [
@@ -11028,10 +11345,12 @@
                 "type": "null"
               }
             ],
-            "title": "Error Code"
+            "title": "Error Code",
+            "description": "Why it failed, as a stable code; null unless failed."
           },
           "params": {
-            "$ref": "#/components/schemas/IngestionParamsView"
+            "$ref": "#/components/schemas/IngestionParamsView",
+            "description": "The parameters accepted."
           },
           "requested_by": {
             "anyOf": [
@@ -11042,12 +11361,14 @@
                 "type": "null"
               }
             ],
-            "title": "Requested By"
+            "title": "Requested By",
+            "description": "Id of the user who requested it."
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "When it was requested."
           },
           "started_at": {
             "anyOf": [
@@ -11059,7 +11380,8 @@
                 "type": "null"
               }
             ],
-            "title": "Started At"
+            "title": "Started At",
+            "description": "When the worker started it."
           },
           "finished_at": {
             "anyOf": [
@@ -11071,7 +11393,8 @@
                 "type": "null"
               }
             ],
-            "title": "Finished At"
+            "title": "Finished At",
+            "description": "When it finished."
           },
           "age_seconds": {
             "type": "integer",
@@ -11098,7 +11421,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "What it produced; null until it finishes."
           },
           "ledger_record_id": {
             "anyOf": [
@@ -11109,7 +11433,8 @@
                 "type": "null"
               }
             ],
-            "title": "Ledger Record Id"
+            "title": "Ledger Record Id",
+            "description": "The ledger record that recorded the stored evidence."
           }
         },
         "type": "object",
@@ -11129,13 +11454,15 @@
           "result",
           "ledger_record_id"
         ],
-        "title": "IngestionView"
+        "title": "IngestionView",
+        "description": "One request for satellite observations, as the worker last recorded it."
       },
       "IngestionYearView": {
         "properties": {
           "year": {
             "type": "integer",
-            "title": "Year"
+            "title": "Year",
+            "description": "The calendar year."
           },
           "state": {
             "type": "string",
@@ -11156,7 +11483,8 @@
                 "type": "null"
               }
             ],
-            "title": "N Scenes"
+            "title": "N Scenes",
+            "description": "Scenes combined for the year."
           },
           "scene_ids": {
             "items": {
@@ -11164,6 +11492,7 @@
             },
             "type": "array",
             "title": "Scene Ids",
+            "description": "Identifiers of those scenes in the catalogue.",
             "default": []
           },
           "acquisition_dates": {
@@ -11172,6 +11501,7 @@
             },
             "type": "array",
             "title": "Acquisition Dates",
+            "description": "When each scene was acquired.",
             "default": []
           },
           "contributing_tiles": {
@@ -11180,6 +11510,7 @@
             },
             "type": "array",
             "title": "Contributing Tiles",
+            "description": "Satellite tiles the scenes came from.",
             "default": []
           },
           "aoi_coverage_pct": {
@@ -11191,7 +11522,8 @@
                 "type": "null"
               }
             ],
-            "title": "Aoi Coverage Pct"
+            "title": "Aoi Coverage Pct",
+            "description": "Percent of the project area the scenes cover."
           },
           "clear_pixel_fraction": {
             "anyOf": [
@@ -11202,7 +11534,8 @@
                 "type": "null"
               }
             ],
-            "title": "Clear Pixel Fraction"
+            "title": "Clear Pixel Fraction",
+            "description": "Fraction of grid cells inside the area that were clear of cloud."
           },
           "is_spatially_complete": {
             "anyOf": [
@@ -11213,7 +11546,8 @@
                 "type": "null"
               }
             ],
-            "title": "Is Spatially Complete"
+            "title": "Is Spatially Complete",
+            "description": "True when coverage reaches the threshold."
           },
           "values": {
             "additionalProperties": {
@@ -11228,6 +11562,7 @@
             },
             "type": "object",
             "title": "Values",
+            "description": "One value per indicator for the area; null when it could not be measured.",
             "default": {}
           }
         },
@@ -11244,7 +11579,8 @@
           "is_spatially_complete",
           "values"
         ],
-        "title": "IngestionYearView"
+        "title": "IngestionYearView",
+        "description": "What one requested year produced."
       },
       "IntelligenceMode": {
         "type": "string",
@@ -11298,7 +11634,8 @@
           "query",
           "project_id"
         ],
-        "title": "IntelligenceQueryRequest"
+        "title": "IntelligenceQueryRequest",
+        "description": "A question for the language-model assistant about one project."
       },
       "InventoryItem": {
         "properties": {
@@ -11752,19 +12089,23 @@
         "properties": {
           "kind": {
             "type": "string",
-            "title": "Kind"
+            "title": "Kind",
+            "description": "The type's identifier."
           },
           "label": {
             "type": "string",
-            "title": "Label"
+            "title": "Label",
+            "description": "Its readable name."
           },
           "checkable": {
             "type": "boolean",
-            "title": "Checkable"
+            "title": "Checkable",
+            "description": "Whether the platform has any check for it."
           },
           "note": {
             "type": "string",
-            "title": "Note"
+            "title": "Note",
+            "description": "What a check of this type can and cannot show."
           }
         },
         "type": "object",
@@ -11774,7 +12115,8 @@
           "checkable",
           "note"
         ],
-        "title": "KindView"
+        "title": "KindView",
+        "description": "A claim type a claim may have."
       },
       "LedgerFailureView": {
         "properties": {
@@ -11787,7 +12129,8 @@
                 "type": "null"
               }
             ],
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The record that failed, when one can be named."
           },
           "sequence": {
             "anyOf": [
@@ -11798,11 +12141,13 @@
                 "type": "null"
               }
             ],
-            "title": "Sequence"
+            "title": "Sequence",
+            "description": "Its position in the chain."
           },
           "reason": {
             "type": "string",
-            "title": "Reason"
+            "title": "Reason",
+            "description": "What did not match."
           }
         },
         "type": "object",
@@ -11811,13 +12156,15 @@
           "sequence",
           "reason"
         ],
-        "title": "LedgerFailureView"
+        "title": "LedgerFailureView",
+        "description": "One place where the ledger no longer matches what was written."
       },
       "LedgerRecordView": {
         "properties": {
           "record_id": {
             "type": "string",
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The record's id."
           },
           "sequence": {
             "anyOf": [
@@ -11828,23 +12175,28 @@
                 "type": "null"
               }
             ],
-            "title": "Sequence"
+            "title": "Sequence",
+            "description": "Position in the project's chain; null for a legacy record written before chaining."
           },
           "record_kind": {
             "type": "string",
-            "title": "Record Kind"
+            "title": "Record Kind",
+            "description": "`assessment`, `report.sealed` or `observation.ingested`."
           },
           "timestamp": {
             "type": "string",
-            "title": "Timestamp"
+            "title": "Timestamp",
+            "description": "When the record was written (ISO 8601, UTC)."
           },
           "git_commit_sha": {
             "type": "string",
-            "title": "Git Commit Sha"
+            "title": "Git Commit Sha",
+            "description": "Commit of the code that wrote the record."
           },
           "merkle_root_hash": {
             "type": "string",
-            "title": "Merkle Root Hash"
+            "title": "Merkle Root Hash",
+            "description": "Hash of the record's content, chained to the previous record's."
           },
           "prev_root_hash": {
             "anyOf": [
@@ -11855,11 +12207,13 @@
                 "type": "null"
               }
             ],
-            "title": "Prev Root Hash"
+            "title": "Prev Root Hash",
+            "description": "`merkle_root_hash` of the previous record; null for the first."
           },
           "report_version": {
             "type": "string",
-            "title": "Report Version"
+            "title": "Report Version",
+            "description": "Version of the content recorded."
           },
           "report_sha256": {
             "anyOf": [
@@ -11886,13 +12240,15 @@
           "report_version",
           "report_sha256"
         ],
-        "title": "LedgerRecordView"
+        "title": "LedgerRecordView",
+        "description": "One ledger record."
       },
       "LedgerView": {
         "properties": {
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project."
           },
           "status": {
             "type": "string",
@@ -11902,19 +12258,23 @@
               "failed",
               "legacy_unverifiable"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`verified` (chain intact), `failed` (altered), `legacy_unverifiable` (only records written\nbefore chaining) or `empty`. Always the result of this check, never a stored flag."
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "The check's result in one sentence."
           },
           "record_count": {
             "type": "integer",
-            "title": "Record Count"
+            "title": "Record Count",
+            "description": "Chained records checked."
           },
           "legacy_record_count": {
             "type": "integer",
-            "title": "Legacy Record Count"
+            "title": "Legacy Record Count",
+            "description": "Records written before chaining, which cannot be checked."
           },
           "head_sequence": {
             "anyOf": [
@@ -11925,7 +12285,8 @@
                 "type": "null"
               }
             ],
-            "title": "Head Sequence"
+            "title": "Head Sequence",
+            "description": "Sequence number of the newest chained record."
           },
           "head_record_id": {
             "anyOf": [
@@ -11936,7 +12297,8 @@
                 "type": "null"
               }
             ],
-            "title": "Head Record Id"
+            "title": "Head Record Id",
+            "description": "Id of the newest chained record."
           },
           "ledger_root": {
             "anyOf": [
@@ -11947,11 +12309,13 @@
                 "type": "null"
               }
             ],
-            "title": "Ledger Root"
+            "title": "Ledger Root",
+            "description": "One hash over the whole chain; changes if any record changes."
           },
           "verified_at": {
             "type": "string",
-            "title": "Verified At"
+            "title": "Verified At",
+            "description": "When this check ran (ISO 8601, UTC)."
           },
           "durable": {
             "type": "boolean",
@@ -11963,18 +12327,21 @@
               "$ref": "#/components/schemas/LedgerFailureView"
             },
             "type": "array",
-            "title": "Failures"
+            "title": "Failures",
+            "description": "Every mismatch found; empty when the chain is intact."
           },
           "records": {
             "items": {
               "$ref": "#/components/schemas/LedgerRecordView"
             },
             "type": "array",
-            "title": "Records"
+            "title": "Records",
+            "description": "Every record, oldest first."
           },
           "limitations": {
             "type": "string",
             "title": "Limitations",
+            "description": "What the ledger can and cannot prove. Show it with the status.",
             "default": "Records are recomputed from stored content and chained to each other. The ledger is not externally timestamped or digitally signed, so it detects alteration, deletion and reordering but cannot by itself prove when a record was written."
           }
         },
@@ -11994,7 +12361,8 @@
           "records",
           "limitations"
         ],
-        "title": "LedgerView"
+        "title": "LedgerView",
+        "description": "A project's audit ledger, recomputed and checked on this read."
       },
       "LoginRequest": {
         "properties": {
@@ -12204,11 +12572,13 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "title": "Available"
+            "title": "Available",
+            "description": "True when this viewer can request satellite observations for the project."
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "What is stored, and what the viewer can do next, in plain language."
           }
         },
         "type": "object",
@@ -13173,23 +13543,28 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "title": "Project Id"
+            "title": "Project Id",
+            "description": "The project's id."
           },
           "project_slug": {
             "type": "string",
-            "title": "Project Slug"
+            "title": "Project Slug",
+            "description": "The project's slug."
           },
           "project_name": {
             "type": "string",
-            "title": "Project Name"
+            "title": "Project Name",
+            "description": "The project's name."
           },
           "data_mode": {
             "type": "string",
-            "title": "Data Mode"
+            "title": "Data Mode",
+            "description": "Whether the project's data is observed or simulated."
           },
           "access_level": {
             "type": "string",
-            "title": "Access Level"
+            "title": "Access Level",
+            "description": "Your access level to the project."
           },
           "dossier_available": {
             "type": "boolean",
@@ -13205,11 +13580,13 @@
                 "type": "null"
               }
             ],
-            "title": "Dossier Path"
+            "title": "Dossier Path",
+            "description": "API path that exports the dossier; null when you may not download it."
           },
           "dossier_note": {
             "type": "string",
-            "title": "Dossier Note"
+            "title": "Dossier Note",
+            "description": "What the dossier is, or why it is not available to you."
           },
           "last_sealed": {
             "anyOf": [
@@ -13219,10 +13596,12 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The newest sealed report; null when none was sealed yet."
           },
           "ledger": {
-            "$ref": "#/components/schemas/ReportLedgerSummary"
+            "$ref": "#/components/schemas/ReportLedgerSummary",
+            "description": "The project's ledger state."
           }
         },
         "type": "object",
@@ -13238,7 +13617,8 @@
           "last_sealed",
           "ledger"
         ],
-        "title": "ReportEntry"
+        "title": "ReportEntry",
+        "description": "What one project offers for download, and its ledger state."
       },
       "ReportLedgerSummary": {
         "properties": {
@@ -13250,15 +13630,18 @@
               "failed",
               "legacy_unverifiable"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`verified`, `failed`, `legacy_unverifiable` or `empty`."
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "The check's result in one sentence."
           },
           "record_count": {
             "type": "integer",
-            "title": "Record Count"
+            "title": "Record Count",
+            "description": "Chained records checked."
           },
           "ledger_root": {
             "anyOf": [
@@ -13269,7 +13652,8 @@
                 "type": "null"
               }
             ],
-            "title": "Ledger Root"
+            "title": "Ledger Root",
+            "description": "One hash over the whole chain."
           },
           "head_record_id": {
             "anyOf": [
@@ -13280,11 +13664,13 @@
                 "type": "null"
               }
             ],
-            "title": "Head Record Id"
+            "title": "Head Record Id",
+            "description": "Id of the newest chained record."
           },
           "verified_at": {
             "type": "string",
-            "title": "Verified At"
+            "title": "Verified At",
+            "description": "When the check ran (ISO 8601, UTC)."
           }
         },
         "type": "object",
@@ -13296,7 +13682,8 @@
           "head_record_id",
           "verified_at"
         ],
-        "title": "ReportLedgerSummary"
+        "title": "ReportLedgerSummary",
+        "description": "A project's ledger state, checked when the list was built."
       },
       "ReportedFunding": {
         "properties": {
@@ -13336,14 +13723,16 @@
         "properties": {
           "organization_slug": {
             "type": "string",
-            "title": "Organization Slug"
+            "title": "Organization Slug",
+            "description": "The organization listed."
           },
           "reports": {
             "items": {
               "$ref": "#/components/schemas/ReportEntry"
             },
             "type": "array",
-            "title": "Reports"
+            "title": "Reports",
+            "description": "One entry per project owned or granted."
           }
         },
         "type": "object",
@@ -13351,7 +13740,8 @@
           "organization_slug",
           "reports"
         ],
-        "title": "ReportsView"
+        "title": "ReportsView",
+        "description": "Reports an organization can download, one entry per project it can see."
       },
       "ReproducibilityRequest": {
         "properties": {
@@ -13359,12 +13749,14 @@
             "type": "string",
             "maxLength": 128,
             "minLength": 1,
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The record whose findings to compare with."
           },
           "recomputed_findings": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Recomputed Findings"
+            "title": "Recomputed Findings",
+            "description": "The re-run's findings, keyed as in the record."
           }
         },
         "type": "object",
@@ -13372,21 +13764,25 @@
           "record_id",
           "recomputed_findings"
         ],
-        "title": "ReproducibilityRequest"
+        "title": "ReproducibilityRequest",
+        "description": "Findings from a re-run, to compare with a record's stored findings."
       },
       "ReproducibilityResult": {
         "properties": {
           "record_id": {
             "type": "string",
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The record compared with."
           },
           "reproducibility_verified": {
             "type": "boolean",
-            "title": "Reproducibility Verified"
+            "title": "Reproducibility Verified",
+            "description": "True when every finding present in both is identical (numbers within 1e-6) and at least\none is shared."
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "The result in one sentence."
           }
         },
         "type": "object",
@@ -13395,7 +13791,8 @@
           "reproducibility_verified",
           "message"
         ],
-        "title": "ReproducibilityResult"
+        "title": "ReproducibilityResult",
+        "description": "Whether a re-run reproduced a record's findings."
       },
       "RunComparison": {
         "properties": {
@@ -14124,7 +14521,8 @@
         "properties": {
           "record_id": {
             "type": "string",
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The sealing record."
           },
           "sequence": {
             "anyOf": [
@@ -14135,15 +14533,18 @@
                 "type": "null"
               }
             ],
-            "title": "Sequence"
+            "title": "Sequence",
+            "description": "Its position in the chain."
           },
           "timestamp": {
             "type": "string",
-            "title": "Timestamp"
+            "title": "Timestamp",
+            "description": "When the report was sealed (ISO 8601, UTC)."
           },
           "report_kind": {
             "type": "string",
-            "title": "Report Kind"
+            "title": "Report Kind",
+            "description": "What kind of report was sealed, e.g. the technical dossier."
           },
           "report_sha256": {
             "anyOf": [
@@ -14154,7 +14555,8 @@
                 "type": "null"
               }
             ],
-            "title": "Report Sha256"
+            "title": "Report Sha256",
+            "description": "SHA-256 of the sealed file."
           },
           "size_bytes": {
             "anyOf": [
@@ -14165,7 +14567,8 @@
                 "type": "null"
               }
             ],
-            "title": "Size Bytes"
+            "title": "Size Bytes",
+            "description": "Size of the sealed file in bytes."
           }
         },
         "type": "object",
@@ -14177,7 +14580,8 @@
           "report_sha256",
           "size_bytes"
         ],
-        "title": "SealedReportView"
+        "title": "SealedReportView",
+        "description": "The newest report sealed in a project's ledger."
       },
       "SetRoleRequest": {
         "properties": {
@@ -14305,11 +14709,13 @@
         "properties": {
           "file": {
             "type": "string",
-            "title": "File"
+            "title": "File",
+            "description": "File name in the project's evidence cache."
           },
           "sha256": {
             "type": "string",
-            "title": "Sha256"
+            "title": "Sha256",
+            "description": "SHA-256 of the file as stored."
           }
         },
         "type": "object",
@@ -14317,7 +14723,8 @@
           "file",
           "sha256"
         ],
-        "title": "StoredBundleView"
+        "title": "StoredBundleView",
+        "description": "One evidence file the ingestion stored."
       },
       "SubmitJobRequest": {
         "properties": {
@@ -15026,7 +15433,8 @@
             "type": "string",
             "maxLength": 128,
             "minLength": 1,
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The `report.sealed` record to check the file against."
           },
           "file": {
             "type": "string",
@@ -15047,15 +15455,18 @@
         "properties": {
           "verified": {
             "type": "boolean",
-            "title": "Verified"
+            "title": "Verified",
+            "description": "True only when the file matches and the ledger is intact."
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "The result in one sentence."
           },
           "record_id": {
             "type": "string",
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The record checked against."
           }
         },
         "type": "object",
@@ -15064,7 +15475,8 @@
           "message",
           "record_id"
         ],
-        "title": "VerifyReportResult"
+        "title": "VerifyReportResult",
+        "description": "Whether a file is byte for byte the report a record sealed."
       },
       "WarningsDiff": {
         "properties": {

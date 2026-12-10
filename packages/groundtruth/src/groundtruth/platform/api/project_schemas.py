@@ -229,22 +229,36 @@ class IndicatorInventory(BaseModel):
 class DocumentSummary(BaseModel):
     """One uploaded project document. ``status`` says how far processing went, never more."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
     id: str
+    """The document's id."""
     filename: str
+    """The file's original name."""
     content_type: str
+    """Its media type, e.g. `application/pdf`."""
     size_bytes: int
+    """Its size in bytes."""
     sha256: str | None = Field(default=None, json_schema_extra=min_level("contribute"))
+    """SHA-256 of the file as uploaded. Absent below the `contribute` level."""
     uploaded_at: datetime
+    """When it was uploaded."""
     status: Literal["uploaded", "text_extracted", "extraction_unsupported", "extraction_failed"]
+    """`uploaded` (stored only), `text_extracted`, `extraction_unsupported` (no text can be read
+    from this file type) or `extraction_failed`."""
     status_detail: str | None = None
+    """Why extraction failed or is unsupported."""
     extracted_claims_count: int | None = None
+    """Claim candidates found in the text; null when no text was read."""
 
 
 class ObservationIngestionStatus(BaseModel):
     """Whether any path exists to ingest satellite observations for this project."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
     available: bool
+    """True when this viewer can request satellite observations for the project."""
     message: str
+    """What is stored, and what the viewer can do next, in plain language."""
 
 
 class EvidenceInventoryView(ProjectDataResponse):
