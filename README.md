@@ -264,6 +264,15 @@ flowchart TB
 
 ## Quickstart Guide
 
+### One touch: the whole stack in Docker
+Requires Docker Desktop. On Windows, double-click **`GroundTruth.cmd`** (or run `.\scripts\gtfinal.ps1`). It builds the images, starts PostgreSQL, migrations, the API, the worker and the web app as the `gtfinal` stack, seeds the four demo organisations, copies the verified Kariba evidence caches into the stack, waits until everything answers and opens the browser.
+
+* Web app: http://localhost:3000 · API docs: http://localhost:8000/docs
+* Demo sign-ins (NGO, funder, auditor, government): `.demo-secrets/final/demo-passwords.tsv`, written on first start, git-ignored, never logged
+* Manage it: `GroundTruth.cmd status | logs | down | reset` (`reset` deletes this stack's data and asks first)
+
+Any platform: `docker compose -p gtfinal -f docker-compose.yml -f docker-compose.final.yml up -d --build`
+
 ### 1. Local Environment Setup
 Requires Python 3.11+ and Node.js 18+.
 
