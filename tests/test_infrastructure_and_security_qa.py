@@ -205,6 +205,7 @@ def test_alembic_migration_chain_integrity() -> None:
         "0010_project_documents.py",
         "0011_observation_ingestions.py",
         "0012_project_claims.py",
+        "0013_job_lanes_and_listing_indexes.py",
     ]
     for fname in expected_files:
         assert (versions_dir / fname).is_file(), f"Missing migration file: {fname}"
@@ -228,8 +229,8 @@ def test_alembic_migration_chain_integrity() -> None:
 
     head_file_stem = Path(expected_files[-1]).stem
     head_revision = chain[-1][0]
-    assert head_file_stem == "0012_project_claims"
-    assert head_revision in {"0012", "0012_project_claims"}
+    assert head_file_stem == "0013_job_lanes_and_listing_indexes"
+    assert head_revision == "0013"
 
 
 # ---------------------------------------------------------------------------

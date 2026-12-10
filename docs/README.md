@@ -135,7 +135,8 @@ stateDiagram-v2
 * [System Architecture (`architecture/system.md`)](architecture/system.md) — System C4 architecture, container topology, package seams.
 * [Engine/Platform Contract (`architecture/contract.md`)](architecture/contract.md) — The `AnalysisRequest` and `AnalysisResult` boundary.
 * [Backend Platform (`architecture/backend.md`)](architecture/backend.md) — FastAPI surface, multi-tenancy, RBAC middleware, PostgreSQL store.
-* [Frontend Architecture (`architecture/frontend.md`)](architecture/frontend.md) — Next.js 14 App Router layout (`(app)` workspaces, `(public)` marketing), Design System (`ds/`), 746 Vitest unit/component/integration tests across 75 files.
+* [API Consumer Guide (`api/README.md`)](api/README.md) — Sign-in, running and reading analyses, refusals vs errors, every error code, with real examples.
+* [Frontend Architecture (`architecture/frontend.md`)](architecture/frontend.md) — Next.js 14 App Router layout (`(app)` workspaces, `(public)` marketing), Design System (`ds/`), Vitest unit/component/integration tests.
 * [Worker & Job Execution (`architecture/worker.md`)](architecture/worker.md) — Asynchronous job lifecycle, PostgreSQL SQL row leases, optional Redis/arq and Temporal adapters.
 * [Earth Observation (`architecture/earth-observation.md`)](architecture/earth-observation.md) — Ingestion chain, USGS Collection 2 L2 scaling, QA bit masking, Roy et al. sensor harmonization.
 * [Causal Inference (`architecture/causal.md`)](architecture/causal.md) — Simplex-constrained FISTA synthetic control solver, DiD cross-check, placebo permutation tests.
